@@ -120,6 +120,7 @@ class CartViewModel : ViewModel() {
         _checkoutQr.value = null
     }
 
+    // Memuat daftar keranjang, dengan pencarian opsional.
     fun load(query: String = "") =
         viewModelScope.launch {
             runCatching { ApiClient.cartApi.list(query) }
