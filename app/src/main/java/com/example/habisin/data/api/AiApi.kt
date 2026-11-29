@@ -35,6 +35,7 @@ interface AiApi {
     ): SmartSearchResponse
 
     @GET("ai/dampakku")
+    // Dampak penyelamatan makanan yang sudah dilakukan pembeli.
     suspend fun myImpact(): ImpactResponse
 
     @POST("ai/tanya-produk")
