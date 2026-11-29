@@ -74,6 +74,7 @@ class CartViewModel : ViewModel() {
         _message.value = null
     }
 
+    // Checkout: membuat sesi pembayaran dan mengambil kode QR.
     fun checkout() =
         viewModelScope.launch {
             runCatching { ApiClient.cartApi.checkout() }
