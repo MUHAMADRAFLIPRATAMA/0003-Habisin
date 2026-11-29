@@ -45,6 +45,7 @@ interface AiApi {
     ): AskProductResponse
 
     @GET("ai/keranjang")
+    // Ringkasan isi keranjang dari sisi server.
     suspend fun cartInsight(): CartInsightResponse
 
     @POST("ai/tanya-keranjang")
