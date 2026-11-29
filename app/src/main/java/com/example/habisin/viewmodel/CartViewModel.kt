@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+// Menyimpan seluruh state layar keranjang: daftar item, QR, dan jawaban AI.
 class CartViewModel : ViewModel() {
     private val _items = MutableStateFlow<List<CartResponse>>(emptyList())
     val items = _items.asStateFlow()
