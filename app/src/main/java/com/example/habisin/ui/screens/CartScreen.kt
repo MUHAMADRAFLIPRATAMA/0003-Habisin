@@ -127,6 +127,7 @@ fun CartScreen(
                 placeholder = stringResource(R.string.cart_search_hint),
                 modifier = Modifier.padding(top = dimensionResource(R.dimen.space_12)),
             )
+            // Keadaan kosong: ajakan menjelajah katalog.
             if (cartItems.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.cart_empty), style = MaterialTheme.typography.titleMedium, color = HabisinColor.Muted)
