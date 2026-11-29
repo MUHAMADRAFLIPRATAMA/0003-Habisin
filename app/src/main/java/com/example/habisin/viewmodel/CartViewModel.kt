@@ -86,6 +86,7 @@ class CartViewModel : ViewModel() {
                 }
         }
 
+    // Mengambil gambar QR untuk sesi checkout tertentu.
     fun loadQr(id: Long) =
         viewModelScope.launch {
             runCatching { ApiClient.cartApi.checkoutQr(id) }
