@@ -145,6 +145,7 @@ fun CartScreen(
                             onAsk = { pertanyaan -> vm.tanyaAi(pertanyaan) },
                         )
                     }
+                    // Setiap item: gambar, harga diskon, dan pengatur jumlah.
                     items(cartItems, key = { it.id }) { item ->
                         val product = item.product
                         Row(
