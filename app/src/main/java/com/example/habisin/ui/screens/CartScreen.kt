@@ -218,6 +218,7 @@ fun CartScreen(
                             }
                             Box(Modifier.fillMaxWidth().height(dimensionResource(R.dimen.stroke_1)).background(HabisinColor.BorderSoft))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                // Total belanja dihitung server dari harga diskon.
                                 Text(stringResource(R.string.cart_total), style = MaterialTheme.typography.titleMedium)
                                 Text(rupiah(total), style = MaterialTheme.typography.titleLarge, color = HabisinColor.Green)
                             }
