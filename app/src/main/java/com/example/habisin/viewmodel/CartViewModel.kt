@@ -32,6 +32,7 @@ class CartViewModel : ViewModel() {
     private val _aiLoading = MutableStateFlow(false)
     val aiLoading = _aiLoading.asStateFlow()
 
+    // Memuat ringkasan AI isi keranjang sekali saat layar dibuka.
     fun loadAiInsight() =
         viewModelScope.launch {
             runCatching { ApiClient.aiApi.cartInsight() }
