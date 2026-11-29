@@ -25,6 +25,7 @@ interface AiApi {
     ): DescriptionAiResponse
 
     @GET("ai/ringkasan-penjualan")
+    // Ringkasan penjualan penjual: omzet, jumlah pesanan, dan produk terlaris.
     suspend fun salesSummary(): SalesSummaryResponse
 
     @POST("ai/cari")
