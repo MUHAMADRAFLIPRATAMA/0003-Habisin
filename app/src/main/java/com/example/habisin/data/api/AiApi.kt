@@ -49,6 +49,7 @@ interface AiApi {
     suspend fun cartInsight(): CartInsightResponse
 
     @POST("ai/tanya-keranjang")
+    // Tanya jawab yang jawabannya diambil dari isi keranjang pengguna.
     suspend fun askCart(
         @Body body: CartQuestionRequest,
     ): CartAnswerResponse
