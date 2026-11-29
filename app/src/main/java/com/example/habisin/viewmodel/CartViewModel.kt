@@ -69,6 +69,7 @@ class CartViewModel : ViewModel() {
         _aiAnswer.value = null
     }
 
+    // Membersihkan pesan sekali tampil setelah snackbar muncul.
     fun clearMessage() {
         _message.value = null
     }
