@@ -60,6 +60,7 @@ fun CartScreen(
     nav: NavHostController,
     vm: CartViewModel = viewModel(),
 ) {
+    // Mengamati daftar item keranjang dari ViewModel.
     val cartItems by vm.items.collectAsState()
     val checkoutQr by vm.checkoutQr.collectAsState()
     val aiInsight by vm.aiInsight.collectAsState()
