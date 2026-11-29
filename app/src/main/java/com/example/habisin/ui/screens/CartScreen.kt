@@ -268,6 +268,7 @@ fun CartScreen(
                         style = MaterialTheme.typography.titleLarge,
                         color = HabisinColor.Green,
                     )
+                    // Sisa waktu kode QR sebelum kedaluwarsa.
                     Text(stringResource(R.string.payment_time_left, secondsLeft), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.payment_qr_scan_other_phone), style = MaterialTheme.typography.bodySmall, color = HabisinColor.Muted)
                     Text(stringResource(R.string.payment_qr_code, qr.payment_code), style = MaterialTheme.typography.labelMedium, color = HabisinColor.Muted)
