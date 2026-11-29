@@ -64,6 +64,7 @@ class CartViewModel : ViewModel() {
             _aiLoading.value = false
         }
 
+    // Menutup jawaban AI agar kartu kembali ke bentuk ringkas.
     fun clearAiAnswer() {
         _aiAnswer.value = null
     }
