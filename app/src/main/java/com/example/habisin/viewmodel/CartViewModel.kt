@@ -103,6 +103,7 @@ class CartViewModel : ViewModel() {
                 .onFailure { _message.value = ApiError.message(it, R.string.msg_qr_refresh_failed) }
         }
 
+    // Memantau status pembayaran sampai sesi ditandai lunas.
     fun pollCheckoutStatus() =
         viewModelScope.launch {
             val id = _checkoutQr.value?.session_id ?: return@launch
