@@ -92,6 +92,7 @@ fun CartScreen(
         }
         if (vm.checkoutQr.value != null) vm.refreshQr()
     }
+    // Memuat keranjang saat layar pertama kali dibuka.
     LaunchedEffect(Unit) { vm.load() }
     val total = cartItems.sumOf { (it.product?.discountPrice ?: 0) * it.jumlah }
     val totalItem = cartItems.sumOf { it.jumlah }
