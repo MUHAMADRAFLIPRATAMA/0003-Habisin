@@ -19,6 +19,7 @@ interface AiApi {
     ): PriceAiResponse
 
     @POST("ai/deskripsi-produk")
+    // Draf deskripsi produk yang bisa disunting penjual.
     suspend fun productDescription(
         @Body body: DescriptionAiRequest,
     ): DescriptionAiResponse
