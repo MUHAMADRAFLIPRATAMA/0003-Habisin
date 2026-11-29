@@ -4,6 +4,7 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
 
+// Kontrak layanan Habisin AI: percakapan, saran harga, pencarian, dan isi keranjang.
 interface AiApi {
     @POST("ai/chat")
     suspend fun chat(
