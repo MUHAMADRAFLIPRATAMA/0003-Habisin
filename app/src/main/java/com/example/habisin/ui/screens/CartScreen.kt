@@ -254,6 +254,7 @@ fun CartScreen(
             onDismissRequest = { vm.clearCheckout() },
             title = { Text(stringResource(R.string.payment_qr_title)) },
             text = {
+                // Isi dialog pembayaran: QR, sisa waktu, dan tombol kode baru.
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_8))) {
                     if (bitmap != null) {
                         Image(
