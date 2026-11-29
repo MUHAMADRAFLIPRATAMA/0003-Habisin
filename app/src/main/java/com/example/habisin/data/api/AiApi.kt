@@ -13,6 +13,7 @@ interface AiApi {
     ): ChatResponse
 
     @POST("ai/saran-harga")
+    // Saran harga diskon bagi penjual yang menyiapkan produk surplus.
     suspend fun suggestPrice(
         @Body body: PriceAiRequest,
     ): PriceAiResponse
