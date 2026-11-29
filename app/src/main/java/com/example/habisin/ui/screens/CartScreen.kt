@@ -72,6 +72,7 @@ fun CartScreen(
     var query by remember { mutableStateOf("") }
     var secondsLeft by remember { mutableIntStateOf(PAYMENT_FALLBACK_SECONDS) }
     val messageText = message?.asString()
+    // Menampilkan pesan ViewModel satu kali lewat snackbar.
     LaunchedEffect(messageText) {
         messageText?.let {
             snackbar.showSnackbar(it)
