@@ -247,6 +247,7 @@ fun CartScreen(
     }
 
     checkoutQr?.let { qr ->
+        // Mengubah gambar Base64 dari server menjadi bitmap QR.
         val bytes = remember(qr.gambar_qr) { Base64.decode(qr.gambar_qr.substringAfter(","), Base64.DEFAULT) }
         val bitmap = remember(qr.gambar_qr) {
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
