@@ -39,6 +39,7 @@ interface AiApi {
     suspend fun myImpact(): ImpactResponse
 
     @POST("ai/tanya-produk")
+    // Tanya jawab tentang satu produk tertentu.
     suspend fun askProduct(
         @Body body: AskProductRequest,
     ): AskProductResponse
