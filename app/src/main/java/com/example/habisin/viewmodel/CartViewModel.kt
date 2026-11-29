@@ -41,6 +41,7 @@ class CartViewModel : ViewModel() {
                 .onFailure { /* deteksi bersifat opsional, galat tidak perlu mengganggu layar */ }
         }
 
+    // Mengirim pertanyaan pengguna beserta konteks keranjang ke server.
     fun tanyaAi(pertanyaan: String) =
         viewModelScope.launch {
             val isi = pertanyaan.trim()
