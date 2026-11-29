@@ -29,6 +29,7 @@ interface AiApi {
     suspend fun salesSummary(): SalesSummaryResponse
 
     @POST("ai/cari")
+    // Pencarian cerdas dari kalimat bebas pembeli.
     suspend fun smartSearch(
         @Body body: SmartSearchRequest,
     ): SmartSearchResponse
