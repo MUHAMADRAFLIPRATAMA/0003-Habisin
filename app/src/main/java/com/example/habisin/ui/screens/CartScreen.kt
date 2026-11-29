@@ -63,6 +63,7 @@ fun CartScreen(
     // Mengamati daftar item keranjang dari ViewModel.
     val cartItems by vm.items.collectAsState()
     val checkoutQr by vm.checkoutQr.collectAsState()
+    // Mengamati ringkasan AI isi keranjang.
     val aiInsight by vm.aiInsight.collectAsState()
     val aiAnswer by vm.aiAnswer.collectAsState()
     val aiLoading by vm.aiLoading.collectAsState()
