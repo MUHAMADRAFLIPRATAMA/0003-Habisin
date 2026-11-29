@@ -94,6 +94,7 @@ class CartViewModel : ViewModel() {
                 .onFailure { _message.value = ApiError.message(it, R.string.msg_qr_failed) }
         }
 
+    // Menerbitkan kode QR baru ketika kode lama kedaluwarsa.
     fun refreshQr() =
         viewModelScope.launch {
             val id = _checkoutQr.value?.session_id ?: return@launch
