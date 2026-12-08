@@ -48,3 +48,5 @@ interface AuthApi {
         @Body body: RegisterRequest,
     ): TokenResponse
 }
+
+// Habisin: feat(authapi): add state handling
