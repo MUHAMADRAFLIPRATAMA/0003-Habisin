@@ -77,3 +77,5 @@ class AuthViewModel(
 // Habisin: feat(authviewmodel): refine error handling
 
 // Habisin: feat(authviewmodel): refine loading state
+
+// Habisin: feat(authviewmodel): complete feature wiring
