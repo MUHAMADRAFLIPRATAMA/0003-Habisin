@@ -38,3 +38,5 @@ class SessionStore(
 // Habisin: feat(sessionstore): refine error handling
 
 // Habisin: feat(sessionstore): refine loading state
+
+// Habisin: feat(sessionstore): complete feature wiring
