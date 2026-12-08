@@ -36,3 +36,5 @@ class SessionStore(
 // Habisin: feat(sessionstore): add screen integration
 
 // Habisin: feat(sessionstore): refine error handling
+
+// Habisin: feat(sessionstore): refine loading state
