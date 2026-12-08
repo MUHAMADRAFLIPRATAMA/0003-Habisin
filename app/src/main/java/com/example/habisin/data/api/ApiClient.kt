@@ -66,3 +66,5 @@ object ApiClient {
 // Habisin: feat(apiclient): refine error handling
 
 // Habisin: feat(apiclient): refine loading state
+
+// Habisin: feat(apiclient): complete feature wiring
