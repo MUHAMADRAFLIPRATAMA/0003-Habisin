@@ -60,3 +60,5 @@ object ApiClient {
 }
 
 // Habisin: feat(apiclient): add state handling
+
+// Habisin: feat(apiclient): add screen integration
