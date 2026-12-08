@@ -30,3 +30,5 @@ class SessionStore(
 
     fun isLoggedIn(): Boolean = !accessToken().isNullOrBlank()
 }
+
+// Habisin: feat(sessionstore): add state handling
