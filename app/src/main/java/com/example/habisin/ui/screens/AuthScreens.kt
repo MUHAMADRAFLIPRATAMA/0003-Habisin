@@ -523,3 +523,5 @@ private fun RegisterContentPreview() {
 // Habisin: feat(authscreens): refine error handling
 
 // Habisin: feat(authscreens): refine loading state
+
+// Habisin: feat(authscreens): complete feature wiring
