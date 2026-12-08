@@ -1,0 +1,71 @@
+package com.example.habisin.viewmodel
+
+import com.example.habisin.ui.util.UiText
+import com.example.habisin.R
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.habisin.data.api.ApiClient
+import com.example.habisin.data.api.LoginRequest
+import com.example.habisin.data.api.RegisterRequest
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import retrofit2.HttpException
+
+class AuthViewModel(
+    application: android.app.Application,
+) : AndroidViewModel(application) {
+    private val session =
+        com.example.habisin.data.session
+            .SessionStore(application)
+    private val _loading = MutableStateFlow(false)
+    val loading = _loading.asStateFlow()
+    private val _error = MutableStateFlow<UiText?>(null)
+    val error = _error.asStateFlow()
+
+    fun login(
+        email: String,
+        password: String,
+        onSuccess: () -> Unit,
+    ) = request {
+        ApiClient.authApi.login(LoginRequest(email.trim(), password)).also { session.save(it.access_token, it.refresh_token, it.peran) }
+        onSuccess()
+    }
+
+    fun register(
+        name: String,
+        email: String,
+        password: String,
+        seller: Boolean,
+        onSuccess: () -> Unit,
+    ) = request {
+        ApiClient.authApi.register(RegisterRequest(name.trim(), email.trim(), password, if (seller) "penjual" else "pembeli"))
+        session.clear()
+        onSuccess()
+    }
+
+    private fun request(action: suspend () -> Unit) {
+        viewModelScope.launch {
+            _loading.value = true
+            _error.value = null
+            runCatching { action() }.onFailure { error ->
+                _error.value =
+                    when (error) {
+                        is HttpException -> {
+                            when (error.code()) {
+                                409 -> UiText.Res(R.string.msg_auth_email_taken)
+                                422 -> UiText.Res(R.string.msg_auth_invalid)
+                                else -> UiText.Res(R.string.msg_auth_rejected, listOf(error.code()))
+                            }
+                        }
+
+                        else -> {
+                            error.message?.takeIf { it.isNotBlank() }?.let { UiText.Raw(it) }
+                                ?: UiText.Res(R.string.msg_request_failed)
+                        }
+                    }
+            }
+            _loading.value = false
+        }
+    }
+}
