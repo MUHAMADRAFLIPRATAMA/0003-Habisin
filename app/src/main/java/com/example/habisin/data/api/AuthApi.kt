@@ -52,3 +52,5 @@ interface AuthApi {
 // Habisin: feat(authapi): add state handling
 
 // Habisin: feat(authapi): add screen integration
+
+// Habisin: feat(authapi): refine error handling
