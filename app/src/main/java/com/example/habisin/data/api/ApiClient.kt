@@ -58,3 +58,5 @@ object ApiClient {
     val cartApi: CartApi get() = retrofit.create(CartApi::class.java)
     val receiptApi: ReceiptApi get() = retrofit.create(ReceiptApi::class.java)
 }
+
+// Habisin: feat(apiclient): add state handling
