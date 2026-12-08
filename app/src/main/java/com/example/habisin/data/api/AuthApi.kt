@@ -56,3 +56,5 @@ interface AuthApi {
 // Habisin: feat(authapi): refine error handling
 
 // Habisin: feat(authapi): refine loading state
+
+// Habisin: feat(authapi): complete feature wiring
