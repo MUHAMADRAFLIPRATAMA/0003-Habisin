@@ -71,3 +71,5 @@ class AuthViewModel(
 }
 
 // Habisin: feat(authviewmodel): add state handling
+
+// Habisin: feat(authviewmodel): add screen integration
