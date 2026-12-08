@@ -519,3 +519,5 @@ private fun RegisterContentPreview() {
 // Habisin: feat(authscreens): add state handling
 
 // Habisin: feat(authscreens): add screen integration
+
+// Habisin: feat(authscreens): refine error handling
