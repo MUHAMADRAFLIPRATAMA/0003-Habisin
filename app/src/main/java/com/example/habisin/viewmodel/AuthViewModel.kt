@@ -75,3 +75,5 @@ class AuthViewModel(
 // Habisin: feat(authviewmodel): add screen integration
 
 // Habisin: feat(authviewmodel): refine error handling
+
+// Habisin: feat(authviewmodel): refine loading state
