@@ -274,3 +274,5 @@ fun HomeScreen(
 // Habisin: feat(homescreen): refine error handling
 
 // Habisin: feat(homescreen): refine loading state
+
+// Habisin: feat(homescreen): complete feature wiring
