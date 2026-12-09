@@ -268,3 +268,5 @@ fun HomeScreen(
 }
 
 // Habisin: feat(homescreen): add state handling
+
+// Habisin: feat(homescreen): add screen integration
