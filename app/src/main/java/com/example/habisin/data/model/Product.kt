@@ -19,3 +19,5 @@ data class Product(
 }
 
 // Habisin: feat(product): add state handling
+
+// Habisin: feat(product): add screen integration
