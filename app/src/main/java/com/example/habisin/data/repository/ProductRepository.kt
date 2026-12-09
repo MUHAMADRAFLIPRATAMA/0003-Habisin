@@ -20,3 +20,5 @@ class NetworkProductRepository(
         sort: String,
     ): Result<List<Product>> = runCatching { api.getProducts(query, foodType, sort) }
 }
+
+// Habisin: feat(productrepository): add state handling
