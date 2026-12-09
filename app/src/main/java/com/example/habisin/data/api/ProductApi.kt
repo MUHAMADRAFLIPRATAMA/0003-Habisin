@@ -63,3 +63,5 @@ data class ImageUploadResponse(
 // Habisin: feat(productapi): add state handling
 
 // Habisin: feat(productapi): add screen integration
+
+// Habisin: feat(productapi): refine error handling
