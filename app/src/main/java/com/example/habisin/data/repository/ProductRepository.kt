@@ -24,3 +24,5 @@ class NetworkProductRepository(
 // Habisin: feat(productrepository): add state handling
 
 // Habisin: feat(productrepository): add screen integration
+
+// Habisin: feat(productrepository): refine error handling
