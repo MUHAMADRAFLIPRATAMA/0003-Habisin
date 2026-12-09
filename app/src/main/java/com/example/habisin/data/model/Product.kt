@@ -17,3 +17,5 @@ data class Product(
 ) {
     val shop: String get() = sellerName.orEmpty()
 }
+
+// Habisin: feat(product): add state handling
