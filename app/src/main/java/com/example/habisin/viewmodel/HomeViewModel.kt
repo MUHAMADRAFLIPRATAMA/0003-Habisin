@@ -60,3 +60,5 @@ class HomeViewModel : ViewModel() {
 }
 
 // Habisin: feat(homeviewmodel): add state handling
+
+// Habisin: feat(homeviewmodel): add screen integration
