@@ -1,0 +1,268 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
+package com.example.habisin.ui.screens
+
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import com.example.habisin.R
+import com.example.habisin.ui.util.asString
+import com.example.habisin.navigation.Routes
+import com.example.habisin.ui.components.HabisinBottomNav
+import com.example.habisin.ui.components.HabisinChipRow
+import com.example.habisin.ui.components.HabisinIcon
+import com.example.habisin.ui.components.HabisinIconKind
+import com.example.habisin.ui.components.HabisinSearchField
+import com.example.habisin.ui.components.HabisinSectionHeader
+import com.example.habisin.ui.components.ProductCard
+import com.example.habisin.ui.theme.HabisinColor
+import com.example.habisin.viewmodel.CartViewModel
+import com.example.habisin.viewmodel.HomeViewModel
+import com.example.habisin.viewmodel.OrderViewModel
+import com.example.habisin.viewmodel.SocialViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+@Composable
+fun HomeScreen(
+    nav: NavHostController,
+    homeViewModel: HomeViewModel = viewModel(),
+) {
+    val query by homeViewModel.query.collectAsState()
+    val products by homeViewModel.products.collectAsState()
+    val loading by homeViewModel.loading.collectAsState()
+    val error by homeViewModel.error.collectAsState()
+    val sort by homeViewModel.sort.collectAsState()
+    val orderViewModel: OrderViewModel = viewModel()
+    val cartViewModel: CartViewModel = viewModel()
+    val cartMessage by cartViewModel.message.collectAsState()
+    val socialViewModel: SocialViewModel = viewModel()
+    val favorites by socialViewModel.favorites.collectAsState()
+    val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+
+    var profileName by remember { mutableStateOf(context.getSharedPreferences("profile", 0).getString("photo_file", null)) }
+    var profileBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(profileName) {
+        profileBitmap =
+            withContext(Dispatchers.IO) {
+                profileName?.let { name ->
+                    runCatching {
+                        com.example.habisin.data.storage.LocalFileStore(context).bacaGambar(name)?.let {
+                            BitmapFactory.decodeByteArray(it, 0, it.size)
+                        }
+                    }.getOrNull()
+                }
+            }
+    }
+    LaunchedEffect(Unit) { socialViewModel.loadFavorites() }
+
+    val cartMessageText = cartMessage?.asString()
+    LaunchedEffect(cartMessageText) {
+        cartMessageText?.let { snackbar.showSnackbar(it) }
+    }
+
+    var selectedCategory by remember { mutableIntStateOf(0) }
+    val categoryLabels = listOf(
+        stringResource(R.string.category_all),
+        stringResource(R.string.category_meals),
+        stringResource(R.string.category_bakery),
+        stringResource(R.string.category_drinks),
+    )
+    val sortLabels = listOf(
+        stringResource(R.string.sort_new),
+        stringResource(R.string.sort_cheap),
+        stringResource(R.string.sort_expensive),
+    )
+    val sortValues = listOf("terbaru", "termurah", "termahal")
+
+    Scaffold(
+        containerColor = HabisinColor.Cream,
+        snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = {
+            HabisinBottomNav(current = Routes.HOME, onSelect = { route ->
+                if (route != Routes.HOME) nav.navigate(route)
+            })
+        },
+    ) { pad ->
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier.fillMaxSize().padding(pad),
+            contentPadding = PaddingValues(start = dimensionResource(R.dimen.space_20), end = dimensionResource(R.dimen.space_20), top = dimensionResource(R.dimen.space_18), bottom = dimensionResource(R.dimen.space_20)),
+            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_12)),
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_12)),
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_2))) {
+                        Text(
+                            stringResource(R.string.home_greeting),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = HabisinColor.Muted,
+                        )
+                        Text(
+                            stringResource(R.string.home_headline),
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = HabisinColor.Ink,
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .size(dimensionResource(R.dimen.avatar_size_small))
+                            .clip(CircleShape)
+                            .background(HabisinColor.GreenSoft)
+                            .clickable { nav.navigate(Routes.PROFILE) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (profileBitmap != null) {
+                            Image(
+                                profileBitmap!!.asImageBitmap(),
+                                stringResource(R.string.profile_photo),
+                                Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
+                            )
+                        } else {
+                            HabisinIcon(HabisinIconKind.User, size = dimensionResource(R.dimen.icon_22), color = HabisinColor.Green)
+                        }
+                    }
+                }
+            }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_6))) {
+                    HabisinIcon(HabisinIconKind.Pin, size = dimensionResource(R.dimen.icon_14), color = HabisinColor.Green)
+                    Text(
+                        stringResource(R.string.location_default),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = HabisinColor.Green,
+                    )
+                }
+            }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                HabisinSearchField(
+                    value = query,
+                    onValueChange = { homeViewModel.search(it, homeViewModel.foodType.value, sort) },
+                    placeholder = stringResource(R.string.search_hint),
+                    trailingIcon = HabisinIconKind.Spark,
+                    onTrailingClick = {
+                        nav.currentBackStackEntry?.savedStateHandle?.set("ai_initial_question", query)
+                        nav.navigate(Routes.AI)
+                    },
+                )
+            }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                HabisinChipRow(
+                    labels = categoryLabels,
+                    selectedIndex = selectedCategory,
+                    onSelect = { index ->
+                        selectedCategory = index
+                        val foodType = when (index) {
+                            0 -> null
+                            1 -> "makanan siap saji"
+                            2 -> "roti"
+                            else -> "minuman"
+                        }
+                        homeViewModel.search(query, foodType, sort)
+                    },
+                )
+            }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                HabisinChipRow(
+                    labels = sortLabels,
+                    selectedIndex = sortValues.indexOf(sort).coerceAtLeast(0),
+                    onSelect = { index -> homeViewModel.search(query, homeViewModel.foodType.value, sortValues[index]) },
+                )
+            }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                HabisinSectionHeader(
+                    title = stringResource(R.string.home_section_title),
+                    subtitle = stringResource(R.string.home_section_sub, products.size),
+                    actionLabel = stringResource(R.string.home_see_all),
+                    onAction = { nav.navigate(Routes.SHOPS) },
+                )
+            }
+            when {
+                loading -> item(span = { GridItemSpan(maxLineSpan) }) {
+                    Box(Modifier.fillMaxWidth().height(dimensionResource(R.dimen.image_hero_height)), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = HabisinColor.Green)
+                    }
+                }
+
+                error != null -> item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_4))) {
+                        Text(error?.asString().orEmpty(), color = HabisinColor.Red, style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = { homeViewModel.search(query) }) { Text(stringResource(R.string.retry)) }
+                    }
+                }
+
+                products.none { it.stock > 0 } -> item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        stringResource(R.string.not_found),
+                        color = HabisinColor.Muted,
+                        modifier = Modifier.padding(vertical = dimensionResource(R.dimen.space_24)),
+                    )
+                }
+
+                else -> items(products.filter { it.stock > 0 }, key = { it.id }) { product ->
+                    ProductCard(
+                        product = product,
+                        isFavorite = favorites.any { it.product_id == product.id },
+                        onOrder = { id, quantity -> orderViewModel.create(id, quantity) { homeViewModel.search(query) } },
+                        onAddCart = { id, quantity -> cartViewModel.add(id, quantity) },
+                        onAskAi = { selected ->
+                            nav.currentBackStackEntry?.savedStateHandle?.apply {
+                                set("ai_product", selected.name)
+                                set("ai_product_id", selected.id)
+                                set("ai_product_description", selected.description)
+                                set("ai_product_price", selected.discountPrice)
+                                set("ai_product_stock", selected.stock)
+                            }
+                            nav.navigate(Routes.AI)
+                        },
+                        onFavorite = { socialViewModel.toggle(product.id) },
+                    )
+                }
+            }
+        }
+    }
+}
