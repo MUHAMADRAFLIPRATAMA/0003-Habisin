@@ -272,3 +272,5 @@ fun HomeScreen(
 // Habisin: feat(homescreen): add screen integration
 
 // Habisin: feat(homescreen): refine error handling
+
+// Habisin: feat(homescreen): refine loading state
