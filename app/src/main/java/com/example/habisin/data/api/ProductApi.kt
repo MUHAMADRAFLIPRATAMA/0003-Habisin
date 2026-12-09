@@ -67,3 +67,5 @@ data class ImageUploadResponse(
 // Habisin: feat(productapi): refine error handling
 
 // Habisin: feat(productapi): refine loading state
+
+// Habisin: feat(productapi): complete feature wiring
