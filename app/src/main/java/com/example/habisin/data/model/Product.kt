@@ -1,0 +1,19 @@
+package com.example.habisin.data.model
+
+import com.google.gson.annotations.SerializedName
+
+data class Product(
+    val id: Long,
+    @SerializedName("nama") val name: String = "",
+    @SerializedName("deskripsi") val description: String = "",
+    @SerializedName("harga_normal") val normalPrice: Int = 0,
+    @SerializedName("harga_diskon") val discountPrice: Int = 0,
+    @SerializedName("stok") val stock: Int = 0,
+    @SerializedName("jenis_makanan") val foodType: String = "lainnya",
+    @SerializedName("batas_konsumsi") val consumeBy: String? = null,
+    @SerializedName("cara_penyimpanan") val storage: String = "suhu_ruang",
+    @SerializedName("gambar_url") val imageUrl: String? = null,
+    @SerializedName("penjual_nama") val sellerName: String? = null,
+) {
+    val shop: String get() = sellerName.orEmpty()
+}
