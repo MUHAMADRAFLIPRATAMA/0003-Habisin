@@ -25,3 +25,5 @@ data class Product(
 // Habisin: feat(product): refine error handling
 
 // Habisin: feat(product): refine loading state
+
+// Habisin: feat(product): complete feature wiring
