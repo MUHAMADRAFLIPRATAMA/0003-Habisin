@@ -66,3 +66,5 @@ class HomeViewModel : ViewModel() {
 // Habisin: feat(homeviewmodel): refine error handling
 
 // Habisin: feat(homeviewmodel): refine loading state
+
+// Habisin: feat(homeviewmodel): complete feature wiring
