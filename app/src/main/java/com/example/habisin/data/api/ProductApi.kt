@@ -59,3 +59,5 @@ interface ProductApi {
 data class ImageUploadResponse(
     val gambar_url: String,
 )
+
+// Habisin: feat(productapi): add state handling
