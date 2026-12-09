@@ -26,3 +26,5 @@ class NetworkProductRepository(
 // Habisin: feat(productrepository): add screen integration
 
 // Habisin: feat(productrepository): refine error handling
+
+// Habisin: feat(productrepository): refine loading state
