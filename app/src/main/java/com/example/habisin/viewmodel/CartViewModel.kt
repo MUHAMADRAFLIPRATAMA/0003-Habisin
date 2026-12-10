@@ -165,3 +165,5 @@ class CartViewModel : ViewModel() {
 }
 
 // Habisin: feat(cartviewmodel): add API contract
+
+// Habisin: feat(cartviewmodel): add state handling
