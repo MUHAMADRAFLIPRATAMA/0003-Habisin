@@ -434,3 +434,5 @@ fun OrdersScreen(
 // Habisin: feat(ordersscreen): add API contract
 
 // Habisin: feat(ordersscreen): add state handling
+
+// Habisin: feat(ordersscreen): add screen integration
