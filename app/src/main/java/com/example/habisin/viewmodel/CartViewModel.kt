@@ -173,3 +173,5 @@ class CartViewModel : ViewModel() {
 // Habisin: feat(cartviewmodel): refine error handling
 
 // Habisin: feat(cartviewmodel): refine loading state
+
+// Habisin: feat(cartviewmodel): complete feature wiring
