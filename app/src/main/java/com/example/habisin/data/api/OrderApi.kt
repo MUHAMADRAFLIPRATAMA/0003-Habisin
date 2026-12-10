@@ -80,3 +80,5 @@ interface OrderApi {
 // Habisin: feat(orderapi): add screen integration
 
 // Habisin: feat(orderapi): refine error handling
+
+// Habisin: feat(orderapi): refine loading state
