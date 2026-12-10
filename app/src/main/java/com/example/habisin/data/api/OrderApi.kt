@@ -82,3 +82,5 @@ interface OrderApi {
 // Habisin: feat(orderapi): refine error handling
 
 // Habisin: feat(orderapi): refine loading state
+
+// Habisin: feat(orderapi): complete feature wiring
