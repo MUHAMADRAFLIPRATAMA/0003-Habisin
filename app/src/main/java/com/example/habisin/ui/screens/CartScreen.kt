@@ -372,3 +372,5 @@ private const val COUNTDOWN_TICK_MILLIS = 1_000L
 private const val STATUS_POLL_INTERVAL_SECONDS = 3
 
 // Habisin: feat(cartscreen): add API contract
+
+// Habisin: feat(cartscreen): add state handling
