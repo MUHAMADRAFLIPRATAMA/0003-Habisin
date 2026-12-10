@@ -370,3 +370,5 @@ private const val COUNTDOWN_TICK_MILLIS = 1_000L
 
 /** Setiap berapa detik status sesi checkout ditanyakan ke server. */
 private const val STATUS_POLL_INTERVAL_SECONDS = 3
+
+// Habisin: feat(cartscreen): add API contract
