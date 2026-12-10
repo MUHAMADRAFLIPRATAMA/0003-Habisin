@@ -171,3 +171,5 @@ class CartViewModel : ViewModel() {
 // Habisin: feat(cartviewmodel): add screen integration
 
 // Habisin: feat(cartviewmodel): refine error handling
+
+// Habisin: feat(cartviewmodel): refine loading state
