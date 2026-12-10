@@ -374,3 +374,5 @@ private const val STATUS_POLL_INTERVAL_SECONDS = 3
 // Habisin: feat(cartscreen): add API contract
 
 // Habisin: feat(cartscreen): add state handling
+
+// Habisin: feat(cartscreen): add screen integration
