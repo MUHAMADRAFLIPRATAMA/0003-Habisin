@@ -91,3 +91,5 @@ interface CartApi {
 // Habisin: feat(cartapi): add state handling
 
 // Habisin: feat(cartapi): add screen integration
+
+// Habisin: feat(cartapi): refine error handling
