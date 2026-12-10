@@ -163,3 +163,5 @@ class CartViewModel : ViewModel() {
         const val STATUS_LUNAS = "dibayar"
     }
 }
+
+// Habisin: feat(cartviewmodel): add API contract
