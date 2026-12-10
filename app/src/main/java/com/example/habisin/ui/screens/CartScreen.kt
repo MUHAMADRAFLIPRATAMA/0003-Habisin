@@ -378,3 +378,5 @@ private const val STATUS_POLL_INTERVAL_SECONDS = 3
 // Habisin: feat(cartscreen): add screen integration
 
 // Habisin: feat(cartscreen): refine error handling
+
+// Habisin: feat(cartscreen): refine loading state
