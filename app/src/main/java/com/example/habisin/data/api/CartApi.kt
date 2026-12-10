@@ -95,3 +95,5 @@ interface CartApi {
 // Habisin: feat(cartapi): refine error handling
 
 // Habisin: feat(cartapi): refine loading state
+
+// Habisin: feat(cartapi): complete feature wiring
