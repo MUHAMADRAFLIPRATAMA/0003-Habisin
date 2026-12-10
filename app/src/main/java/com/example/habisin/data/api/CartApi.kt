@@ -87,3 +87,5 @@ interface CartApi {
         @Path("id") id: Long,
     ): CheckoutQrResponse
 }
+
+// Habisin: feat(cartapi): add state handling
