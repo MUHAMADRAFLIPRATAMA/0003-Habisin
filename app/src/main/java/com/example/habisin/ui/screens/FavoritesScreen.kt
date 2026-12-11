@@ -143,3 +143,5 @@ import com.example.habisin.viewmodel.SocialViewModel
 }
 
 // Habisin: feat(favoritesscreen): add state handling
+
+// Habisin: feat(favoritesscreen): add screen integration
