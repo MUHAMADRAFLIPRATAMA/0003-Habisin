@@ -101,3 +101,5 @@ class SocialViewModel : ViewModel() {
 // Habisin: feat(socialviewmodel): add screen integration
 
 // Habisin: feat(socialviewmodel): refine error handling
+
+// Habisin: feat(socialviewmodel): refine loading state
