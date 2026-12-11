@@ -84,3 +84,5 @@ interface SocialApi {
         @Path("reviewId") reviewId: Long,
     )
 }
+
+// Habisin: feat(socialapi): add state handling
