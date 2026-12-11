@@ -147,3 +147,5 @@ import com.example.habisin.viewmodel.SocialViewModel
 // Habisin: feat(favoritesscreen): add screen integration
 
 // Habisin: feat(favoritesscreen): refine error handling
+
+// Habisin: feat(favoritesscreen): refine loading state
