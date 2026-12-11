@@ -141,3 +141,5 @@ import com.example.habisin.viewmodel.SocialViewModel
         )
     }
 }
+
+// Habisin: feat(favoritesscreen): add state handling
