@@ -217,3 +217,5 @@ fun ReviewsScreen(
 }
 
 // Habisin: feat(reviewsscreen): add state handling
+
+// Habisin: feat(reviewsscreen): add screen integration
