@@ -215,3 +215,5 @@ fun ReviewsScreen(
         )
     }
 }
+
+// Habisin: feat(reviewsscreen): add state handling
