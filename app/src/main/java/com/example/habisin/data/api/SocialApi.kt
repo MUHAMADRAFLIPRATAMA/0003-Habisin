@@ -88,3 +88,5 @@ interface SocialApi {
 // Habisin: feat(socialapi): add state handling
 
 // Habisin: feat(socialapi): add screen integration
+
+// Habisin: feat(socialapi): refine error handling
