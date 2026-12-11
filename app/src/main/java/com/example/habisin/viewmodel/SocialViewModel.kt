@@ -95,3 +95,5 @@ class SocialViewModel : ViewModel() {
         }.onFailure { message.value = UiText.Res(R.string.msg_review_failed) }
     }
 }
+
+// Habisin: feat(socialviewmodel): add state handling
