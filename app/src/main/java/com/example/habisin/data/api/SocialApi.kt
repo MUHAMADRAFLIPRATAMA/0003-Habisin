@@ -92,3 +92,5 @@ interface SocialApi {
 // Habisin: feat(socialapi): refine error handling
 
 // Habisin: feat(socialapi): refine loading state
+
+// Habisin: feat(socialapi): complete feature wiring
