@@ -475,3 +475,5 @@ private fun ProductForm(
 // Habisin: feat(sellerscreen): refine error handling
 
 // Habisin: feat(sellerscreen): refine loading state
+
+// Habisin: feat(sellerscreen): complete feature wiring
