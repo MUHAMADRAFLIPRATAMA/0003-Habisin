@@ -103,3 +103,5 @@ class SocialViewModel : ViewModel() {
 // Habisin: feat(socialviewmodel): refine error handling
 
 // Habisin: feat(socialviewmodel): refine loading state
+
+// Habisin: feat(socialviewmodel): complete feature wiring
