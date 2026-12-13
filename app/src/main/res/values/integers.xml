@@ -1,0 +1,22 @@
+<resources>
+    <integer name="validation_auth_name_min_length">2</integer>
+    <integer name="validation_auth_name_max_length">120</integer>
+    <integer name="validation_password_min_length">8</integer>
+    <integer name="validation_product_name_min_length">2</integer>
+    <integer name="validation_product_name_max_length">150</integer>
+    <integer name="validation_product_description_max_length">2000</integer>
+    <integer name="validation_product_type_max_length">40</integer>
+    <integer name="validation_price_min">1</integer>
+    <integer name="validation_stock_min">0</integer>
+    <integer name="validation_stock_max">1000000</integer>
+    <integer name="validation_ai_max_length">300</integer>
+    <integer name="validation_review_comment_max_length">2000</integer>
+    <integer name="validation_favorite_note_max_length">255</integer>
+    <integer name="validation_rating_min">1</integer>
+    <integer name="validation_rating_max">5</integer>
+    <integer name="validation_quantity_min">1</integer>
+    <integer name="validation_default_max_quantity">99</integer>
+    <integer name="validation_id_min">1</integer>
+    <integer name="validation_product_image_max_bytes">5242880</integer>
+    <integer name="validation_profile_image_max_bytes">2097152</integer>
+</resources>

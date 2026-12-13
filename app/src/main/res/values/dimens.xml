@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Token ukuran Habisin (hasil pembacaan Habisin-App-Design2.figcraft).
+    Semua jarak, radius, tinggi komponen, dan ukuran ikon diambil dari sini.
+    Composable tidak boleh menulis angka "dp" langsung.
+-->
+<resources>
+
+    <!-- ===== Jarak ===== -->
+    <dimen name="space_2">2dp</dimen>
+    <dimen name="space_4">4dp</dimen>
+    <dimen name="space_5">5dp</dimen>
+    <dimen name="space_6">6dp</dimen>
+    <dimen name="space_8">8dp</dimen>
+    <dimen name="space_9">9dp</dimen>
+    <dimen name="space_10">10dp</dimen>
+    <dimen name="space_12">12dp</dimen>
+    <dimen name="space_14">14dp</dimen>
+    <dimen name="space_16">16dp</dimen>
+    <dimen name="space_18">18dp</dimen>
+    <dimen name="space_20">20dp</dimen>
+    <dimen name="space_22">22dp</dimen>
+    <dimen name="space_24">24dp</dimen>
+    <dimen name="space_26">26dp</dimen>
+    <dimen name="space_28">28dp</dimen>
+    <dimen name="space_32">32dp</dimen>
+    <dimen name="space_44">44dp</dimen>
+
+    <!-- ===== Margin layar ===== -->
+    <dimen name="screen_padding">20dp</dimen>
+    <dimen name="section_gap">18dp</dimen>
+    <dimen name="card_padding">16dp</dimen>
+    <dimen name="card_padding_large">18dp</dimen>
+
+    <!-- ===== Radius ===== -->
+    <dimen name="radius_2">2dp</dimen>
+    <dimen name="radius_6">6dp</dimen>
+    <dimen name="radius_10">10dp</dimen>
+    <dimen name="radius_12">12dp</dimen>
+    <dimen name="radius_13">13dp</dimen>
+    <dimen name="radius_14">14dp</dimen>
+    <dimen name="radius_16">16dp</dimen>
+    <dimen name="radius_17">17dp</dimen>
+    <dimen name="radius_18">18dp</dimen>
+    <dimen name="radius_20">20dp</dimen>
+    <dimen name="radius_22">22dp</dimen>
+    <dimen name="radius_24">24dp</dimen>
+    <dimen name="radius_26">26dp</dimen>
+    <dimen name="radius_pill">999dp</dimen>
+
+    <!-- ===== Garis ===== -->
+    <dimen name="stroke_1">1dp</dimen>
+    <dimen name="stroke_1_2">1.2dp</dimen>
+    <dimen name="stroke_1_5">1.5dp</dimen>
+    <dimen name="stroke_3">3dp</dimen>
+
+    <!-- ===== Tinggi & ukuran komponen ===== -->
+    <dimen name="button_height">56dp</dimen>
+    <dimen name="button_height_small">44dp</dimen>
+    <dimen name="button_height_compact">48dp</dimen>
+    <dimen name="field_height">56dp</dimen>
+    <dimen name="search_height">54dp</dimen>
+    <dimen name="top_bar_action_size">44dp</dimen>
+    <dimen name="top_bar_vertical_padding">12dp</dimen>
+    <dimen name="bottom_nav_height">76dp</dimen>
+    <dimen name="bottom_nav_padding_top">10dp</dimen>
+    <dimen name="bottom_nav_padding_bottom">14dp</dimen>
+    <dimen name="bottom_bar_padding">14dp</dimen>
+    <dimen name="bottom_nav_pill_width">56dp</dimen>
+    <dimen name="bottom_nav_pill_height">32dp</dimen>
+    <dimen name="chip_height">40dp</dimen>
+    <dimen name="divider_height">36dp</dimen>
+    <dimen name="qty_stepper_height">54dp</dimen>
+    <dimen name="qty_stepper_box">36dp</dimen>
+    <dimen name="qty_value_box">28dp</dimen>
+    <dimen name="trailing_icon_box">44dp</dimen>
+    <dimen name="touch_target">44dp</dimen>
+
+    <!-- ===== Ikon & media ===== -->
+    <dimen name="icon_16">16dp</dimen>
+    <dimen name="icon_14">14dp</dimen>
+    <dimen name="icon_18">18dp</dimen>
+    <dimen name="icon_15">15dp</dimen>
+    <dimen name="icon_19">19dp</dimen>
+    <dimen name="icon_20">20dp</dimen>
+    <dimen name="icon_22">22dp</dimen>
+    <dimen name="icon_24">24dp</dimen>
+    <dimen name="icon_28">28dp</dimen>
+    <dimen name="icon_30">30dp</dimen>
+    <dimen name="thumb_44">44dp</dimen>
+    <dimen name="thumb_56">56dp</dimen>
+    <dimen name="thumb_64">64dp</dimen>
+    <dimen name="product_image_height">112dp</dimen>
+    <dimen name="product_card_image_height">104dp</dimen>
+    <dimen name="product_grid_image_height">96dp</dimen>
+    <dimen name="hero_height">96dp</dimen>
+    <dimen name="empty_state_icon_box">64dp</dimen>
+    <dimen name="qr_image_size">240dp</dimen>
+    <dimen name="avatar_size">82dp</dimen>
+    <dimen name="avatar_size_small">44dp</dimen>
+    <dimen name="star_touch_size">44dp</dimen>
+    <dimen name="image_hero_height">120dp</dimen>
+    <dimen name="menu_row_height">58dp</dimen>
+    <dimen name="menu_icon_box">28dp</dimen>
+    <dimen name="brand_mark_size">54dp</dimen>
+    <dimen name="checkbox_size">20dp</dimen>
+
+    <!-- ===== Penanda progres ===== -->
+    <dimen name="tracker_dot">12dp</dimen>
+    <dimen name="tracker_dot_radius">6dp</dimen>
+    <dimen name="tracker_line">3dp</dimen>
+
+    <!-- ===== Layar autentikasi ===== -->
+    <dimen name="auth_brand_top">72dp</dimen>
+    <dimen name="auth_heading_top">40dp</dimen>
+    <dimen name="auth_terms_top">32dp</dimen>
+
+    <!-- ===== Batas konten ===== -->
+    <dimen name="dialog_max_width">340dp</dimen>
+    <dimen name="dialog_max_height">420dp</dimen>
+    <dimen name="elevation_card">0dp</dimen>
+
+</resources>

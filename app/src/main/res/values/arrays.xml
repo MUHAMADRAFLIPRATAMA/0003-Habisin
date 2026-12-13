@@ -1,0 +1,17 @@
+<resources>
+    <string-array name="validation_image_mime_types">
+        <item>image/jpeg</item>
+        <item>image/png</item>
+        <item>image/webp</item>
+    </string-array>
+    <string-array name="validation_storage_values">
+        <item>suhu_ruang</item>
+        <item>dingin</item>
+    </string-array>
+    <string-array name="validation_order_statuses">
+        <item>diproses</item>
+        <item>siap_diambil</item>
+        <item>selesai</item>
+        <item>dibatalkan</item>
+    </string-array>
+</resources>
