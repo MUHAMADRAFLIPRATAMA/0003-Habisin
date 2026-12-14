@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Latar jendela disamakan dengan warna aplikasi supaya tidak ada kedipan
+         putih saat cold start. -->
+    <style name="Theme.Habisin" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/habisin_cream</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
