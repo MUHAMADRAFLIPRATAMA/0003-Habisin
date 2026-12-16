@@ -17,6 +17,11 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Alamat backend tidak ditanam di kode: bisa dioverride lewat
+        // gradle.properties / -Phabisin.apiBaseUrl=... tanpa mengubah source.
+        val apiBaseUrl = (project.findProperty("habisin.apiBaseUrl") as String?) ?: "https://api.habisin.my.id/"
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
 
     buildTypes {
@@ -41,13 +46,6 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
-    }
-
-    defaultConfig {
-        // Alamat backend tidak ditanam di kode: bisa dioverride lewat
-        // gradle.properties / -Phabisin.apiBaseUrl=... tanpa mengubah source.
-        val apiBaseUrl = (project.findProperty("habisin.apiBaseUrl") as String?) ?: "http://127.0.0.1:8000/"
-        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
 }
 
