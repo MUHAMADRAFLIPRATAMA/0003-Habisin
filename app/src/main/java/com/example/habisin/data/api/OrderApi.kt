@@ -4,6 +4,7 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -46,7 +47,14 @@ interface OrderApi {
     @GET("pesanan/saya")
     suspend fun mine(
         @Query("q") query: String = "",
+        @Query("status") status: String? = null,
     ): List<OrderResponse>
+
+    @PUT("pesanan/{id}")
+    suspend fun updateOrder(
+        @Path("id") id: Long,
+        @Body body: OrderRequest,
+    ): OrderResponse
 
     @GET("pesanan/{id}/qr")
     suspend fun paymentQr(
