@@ -18,7 +18,22 @@ class NetworkProductRepository(
         query: String,
         foodType: String?,
         sort: String,
-    ): Result<List<Product>> = runCatching { api.getProducts(query, foodType, sort) }
+    ): Result<List<Product>> =
+        runCatching {
+            val keyword = query.trim()
+            if (keyword.isEmpty()) {
+                return@runCatching api.getProducts("", foodType, sort)
+            }
+            // Endpoint backend `GET /produk?q=` saat ini hanya mencocokkan nama produk,
+            // belum mencocokkan `penjual_nama` (nama toko). Karena itu kita saring hasil
+            // katalog agar pencarian nama toko, nama produk, dan deskripsi tetap keluar.
+            val catalog = api.getProducts("", foodType, sort)
+            catalog.filter { product ->
+                product.name.contains(keyword, ignoreCase = true) ||
+                    product.shop.contains(keyword, ignoreCase = true) ||
+                    product.description.contains(keyword, ignoreCase = true)
+            }
+        }
 }
 
 // Habisin: feat(productrepository): add state handling
