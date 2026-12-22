@@ -10,6 +10,8 @@ object Routes {
     const val AI = "ai"
     const val AI_PRODUCT = "ai_product/{product}"
     const val FAVORITES = "favorites"
+    const val REVIEWS = "reviews"
+    const val RECEIPTS = "receipts"
     const val CART = "cart"
     const val SHOPS = "shops"
     const val SHOP_DETAIL = "shop/{id}"
