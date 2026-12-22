@@ -1,8 +1,10 @@
 package com.example.habisin.viewmodel
 
 import com.example.habisin.ui.util.UiText
+import com.example.habisin.ui.util.Validation
 import com.example.habisin.R
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.habisin.data.api.ApiClient
 import com.example.habisin.data.api.ApiError
@@ -16,7 +18,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 // Menyimpan seluruh state layar keranjang: daftar item, QR, dan jawaban AI.
-class CartViewModel : ViewModel() {
+class CartViewModel(application: Application) : AndroidViewModel(application) {
+    private val validation = Validation(application.resources)
     private val _items = MutableStateFlow<List<CartResponse>>(emptyList())
     val items = _items.asStateFlow()
     private val _message = MutableStateFlow<UiText?>(null)
@@ -44,8 +47,12 @@ class CartViewModel : ViewModel() {
     // Mengirim pertanyaan pengguna beserta konteks keranjang ke server.
     fun tanyaAi(pertanyaan: String) =
         viewModelScope.launch {
+            val validationResult = validation.aiMessage(pertanyaan)
+            if (!validationResult.isValid) {
+                _message.value = validationResult.message
+                return@launch
+            }
             val isi = pertanyaan.trim()
-            if (isi.isBlank()) return@launch
             _aiLoading.value = true
             runCatching { ApiClient.aiApi.askCart(CartQuestionRequest(isi)) }
                 .onSuccess { jawab ->
@@ -77,6 +84,10 @@ class CartViewModel : ViewModel() {
     // Checkout: membuat sesi pembayaran dan mengambil kode QR.
     fun checkout() =
         viewModelScope.launch {
+            if (_items.value.isEmpty()) {
+                _message.value = UiText.Res(R.string.cart_empty)
+                return@launch
+            }
             runCatching { ApiClient.cartApi.checkout() }
                 .onSuccess { sesi ->
                     load()
@@ -89,6 +100,11 @@ class CartViewModel : ViewModel() {
     // Mengambil gambar QR untuk sesi checkout tertentu.
     fun loadQr(id: Long) =
         viewModelScope.launch {
+            val validationResult = validation.id(id)
+            if (!validationResult.isValid) {
+                _message.value = validationResult.message
+                return@launch
+            }
             runCatching { ApiClient.cartApi.checkoutQr(id) }
                 .onSuccess { _checkoutQr.value = it }
                 .onFailure { _message.value = ApiError.message(it, R.string.msg_qr_failed) }
@@ -98,6 +114,11 @@ class CartViewModel : ViewModel() {
     fun refreshQr() =
         viewModelScope.launch {
             val id = _checkoutQr.value?.session_id ?: return@launch
+            val validationResult = validation.id(id)
+            if (!validationResult.isValid) {
+                _message.value = validationResult.message
+                return@launch
+            }
             runCatching { ApiClient.cartApi.refreshCheckout(id) }
                 .onSuccess { _checkoutQr.value = it }
                 .onFailure { _message.value = ApiError.message(it, R.string.msg_qr_refresh_failed) }
@@ -107,6 +128,11 @@ class CartViewModel : ViewModel() {
     fun pollCheckoutStatus() =
         viewModelScope.launch {
             val id = _checkoutQr.value?.session_id ?: return@launch
+            val validationResult = validation.id(id)
+            if (!validationResult.isValid) {
+                _message.value = validationResult.message
+                return@launch
+            }
             runCatching { ApiClient.cartApi.checkoutStatus(id) }.onSuccess {
                 if (it.status == STATUS_LUNAS) {
                     _checkoutQr.value = null
@@ -134,8 +160,16 @@ class CartViewModel : ViewModel() {
 
     fun add(
         productId: Long,
-        quantity: Int = 1,
+        quantity: Int,
+        stock: Int,
     ) = viewModelScope.launch {
+        val validationResult = validation.id(productId).let { idResult ->
+            if (idResult.isValid) validation.quantity(quantity, stock) else idResult
+        }
+        if (!validationResult.isValid) {
+            _message.value = validationResult.message
+            return@launch
+        }
         runCatching { ApiClient.cartApi.add(CartRequest(productId, quantity)) }
             .onSuccess {
                 _message.value = UiText.Res(R.string.msg_cart_added)
@@ -145,7 +179,15 @@ class CartViewModel : ViewModel() {
     fun update(
         id: Long,
         quantity: Int,
+        stock: Int,
     ) = viewModelScope.launch {
+        val validationResult = validation.id(id).let { idResult ->
+            if (idResult.isValid) validation.quantity(quantity, stock) else idResult
+        }
+        if (!validationResult.isValid) {
+            _message.value = validationResult.message
+            return@launch
+        }
         runCatching { ApiClient.cartApi.update(id, CartUpdateRequest(quantity)) }
             .onSuccess { load() }
             .onFailure { _message.value = ApiError.message(it, R.string.msg_cart_update_failed) }
@@ -153,6 +195,11 @@ class CartViewModel : ViewModel() {
 
     fun remove(id: Long) =
         viewModelScope.launch {
+            val validationResult = validation.id(id)
+            if (!validationResult.isValid) {
+                _message.value = validationResult.message
+                return@launch
+            }
             runCatching { ApiClient.cartApi.delete(id) }
                 .onSuccess { _items.value = _items.value.filterNot { it.id == id } }
                 .onFailure { _message.value = ApiError.message(it, R.string.msg_cart_delete_failed) }
