@@ -1,6 +1,7 @@
 package com.example.habisin.viewmodel
 
 import com.example.habisin.ui.util.UiText
+import com.example.habisin.ui.util.Validation
 import com.example.habisin.R
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,6 +19,7 @@ class AuthViewModel(
     private val session =
         com.example.habisin.data.session
             .SessionStore(application)
+    private val validation = Validation(application.resources)
     private val _loading = MutableStateFlow(false)
     val loading = _loading.asStateFlow()
     private val _error = MutableStateFlow<UiText?>(null)
@@ -27,21 +29,37 @@ class AuthViewModel(
         email: String,
         password: String,
         onSuccess: () -> Unit,
-    ) = request {
-        ApiClient.authApi.login(LoginRequest(email.trim(), password)).also { session.save(it.access_token, it.refresh_token, it.peran) }
-        onSuccess()
+    ) {
+        val validationResult = validation.login(email, password)
+        if (!validationResult.isValid) {
+            _error.value = validationResult.message
+            return
+        }
+        request {
+            ApiClient.authApi.login(LoginRequest(email.trim(), password)).also { session.save(it.access_token, it.refresh_token, it.peran) }
+            onSuccess()
+        }
     }
 
     fun register(
         name: String,
         email: String,
         password: String,
+        confirmPassword: String,
         seller: Boolean,
+        agreed: Boolean,
         onSuccess: () -> Unit,
-    ) = request {
-        ApiClient.authApi.register(RegisterRequest(name.trim(), email.trim(), password, if (seller) "penjual" else "pembeli"))
-        session.clear()
-        onSuccess()
+    ) {
+        val validationResult = validation.register(name, email, password, confirmPassword, agreed)
+        if (!validationResult.isValid) {
+            _error.value = validationResult.message
+            return
+        }
+        request {
+            ApiClient.authApi.register(RegisterRequest(name.trim(), email.trim(), password, if (seller) "penjual" else "pembeli"))
+            session.clear()
+            onSuccess()
+        }
     }
 
     private fun request(action: suspend () -> Unit) {
