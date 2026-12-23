@@ -1,16 +1,19 @@
 package com.example.habisin.viewmodel
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.habisin.data.api.ApiClient
 import com.example.habisin.data.api.FavoriteResponse
 import com.example.habisin.data.api.ReviewResponse
 import com.example.habisin.R
 import com.example.habisin.ui.util.UiText
+import com.example.habisin.ui.util.Validation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class SocialViewModel : ViewModel() {
+class SocialViewModel(application: Application) : AndroidViewModel(application) {
+    private val validation = Validation(application.resources)
     private val _favorites = MutableStateFlow<List<FavoriteResponse>>(emptyList())
     val favorites = _favorites.asStateFlow()
     private val _reviews = MutableStateFlow<List<ReviewResponse>>(emptyList())
@@ -36,6 +39,13 @@ class SocialViewModel : ViewModel() {
         favoriteId: Long,
         note: String,
     ) = viewModelScope.launch {
+        val validationResult = validation.id(favoriteId).let { idResult ->
+            if (idResult.isValid) validation.favoriteNote(note) else idResult
+        }
+        if (!validationResult.isValid) {
+            message.value = validationResult.message
+            return@launch
+        }
         runCatching { ApiClient.socialApi.updateFavorite(favoriteId, com.example.habisin.data.api.FavoriteRequest(note)) }
             .onSuccess {
                 message.value = UiText.Res(R.string.favorite_note_saved)
@@ -49,6 +59,11 @@ class SocialViewModel : ViewModel() {
 
     fun toggle(productId: Long) =
         viewModelScope.launch {
+            val validationResult = validation.id(productId)
+            if (!validationResult.isValid) {
+                message.value = validationResult.message
+                return@launch
+            }
             val existing = _favorites.value.firstOrNull { it.product_id == productId }
             runCatching {
                 if (existing == null) {
@@ -64,6 +79,11 @@ class SocialViewModel : ViewModel() {
 
     fun remove(favoriteId: Long) =
         viewModelScope.launch {
+            val validationResult = validation.id(favoriteId)
+            if (!validationResult.isValid) {
+                message.value = validationResult.message
+                return@launch
+            }
             runCatching { ApiClient.socialApi.deleteFavorite(favoriteId) }
                 .onSuccess {
                     _favorites.value = _favorites.value.filterNot { it.id == favoriteId }
@@ -73,6 +93,11 @@ class SocialViewModel : ViewModel() {
 
     fun loadReviews(productId: Long) =
         viewModelScope.launch {
+            val validationResult = validation.id(productId)
+            if (!validationResult.isValid) {
+                message.value = validationResult.message
+                return@launch
+            }
             runCatching { ApiClient.socialApi.reviews(productId = productId) }.onSuccess {
                 _reviews.value =
                     it
@@ -84,6 +109,13 @@ class SocialViewModel : ViewModel() {
         rating: Int,
         comment: String,
     ) = viewModelScope.launch {
+        val validationResult = validation.id(orderId).let { idResult ->
+            if (idResult.isValid) validation.review(rating, comment) else idResult
+        }
+        if (!validationResult.isValid) {
+            message.value = validationResult.message
+            return@launch
+        }
         runCatching {
             ApiClient.socialApi.addReview(
                 orderId,
