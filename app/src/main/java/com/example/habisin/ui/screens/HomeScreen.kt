@@ -49,12 +49,16 @@ import androidx.navigation.NavHostController
 import com.example.habisin.R
 import com.example.habisin.ui.util.asString
 import com.example.habisin.navigation.Routes
+import com.example.habisin.ui.components.EmptyState
 import com.example.habisin.ui.components.HabisinBottomNav
+import com.example.habisin.ui.components.HabisinButton
 import com.example.habisin.ui.components.HabisinChipRow
 import com.example.habisin.ui.components.HabisinIcon
 import com.example.habisin.ui.components.HabisinIconKind
 import com.example.habisin.ui.components.HabisinSearchField
 import com.example.habisin.ui.components.HabisinSectionHeader
+import com.example.habisin.ui.components.InfoBanner
+import com.example.habisin.ui.components.InfoBannerTone
 import com.example.habisin.ui.components.ProductCard
 import com.example.habisin.ui.theme.HabisinColor
 import com.example.habisin.viewmodel.CartViewModel
@@ -184,6 +188,7 @@ fun HomeScreen(
                     onValueChange = { homeViewModel.search(it, homeViewModel.foodType.value, sort) },
                     placeholder = stringResource(R.string.search_hint),
                     trailingIcon = HabisinIconKind.Spark,
+                    trailingContentDescription = stringResource(R.string.ai_title),
                     onTrailingClick = {
                         nav.currentBackStackEntry?.savedStateHandle?.set("ai_initial_question", query)
                         nav.navigate(Routes.AI)
@@ -229,17 +234,31 @@ fun HomeScreen(
                 }
 
                 error != null -> item(span = { GridItemSpan(maxLineSpan) }) {
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_4))) {
-                        Text(error?.asString().orEmpty(), color = HabisinColor.Red, style = MaterialTheme.typography.bodyMedium)
-                        TextButton(onClick = { homeViewModel.search(query) }) { Text(stringResource(R.string.retry)) }
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_12))) {
+                        InfoBanner(
+                            text = error?.asString().orEmpty(),
+                            tone = InfoBannerTone.Danger,
+                            icon = HabisinIconKind.Help,
+                        )
+                        HabisinButton(
+                            text = stringResource(R.string.retry),
+                            onClick = { homeViewModel.search(query, homeViewModel.foodType.value, sort) },
+                            outlined = true,
+                            height = dimensionResource(R.dimen.button_height_small),
+                        )
                     }
                 }
 
                 products.none { it.stock > 0 } -> item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        stringResource(R.string.not_found),
-                        color = HabisinColor.Muted,
-                        modifier = Modifier.padding(vertical = dimensionResource(R.dimen.space_24)),
+                    EmptyState(
+                        title = stringResource(R.string.empty_title_default),
+                        description = stringResource(R.string.not_found),
+                        icon = HabisinIconKind.Box,
+                        actionLabel = stringResource(R.string.empty_state_action),
+                        onAction = {
+                            selectedCategory = 0
+                            homeViewModel.search("", null, sort)
+                        },
                     )
                 }
 
@@ -247,8 +266,8 @@ fun HomeScreen(
                     ProductCard(
                         product = product,
                         isFavorite = favorites.any { it.product_id == product.id },
-                        onOrder = { id, quantity -> orderViewModel.create(id, quantity) { homeViewModel.search(query) } },
-                        onAddCart = { id, quantity -> cartViewModel.add(id, quantity) },
+                        onOrder = { id, quantity, stock -> orderViewModel.create(id, quantity, stock) { homeViewModel.search(query) } },
+                        onAddCart = { id, quantity, stock -> cartViewModel.add(id, quantity, stock) },
                         onAskAi = { selected ->
                             nav.currentBackStackEntry?.savedStateHandle?.apply {
                                 set("ai_product", selected.name)
