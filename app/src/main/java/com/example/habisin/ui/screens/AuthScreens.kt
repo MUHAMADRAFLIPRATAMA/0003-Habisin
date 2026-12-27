@@ -1,5 +1,3 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-
 package com.example.habisin.ui.screens
 
 import androidx.compose.foundation.background
@@ -13,10 +11,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,6 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -36,29 +40,31 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.rememberNavController
 import com.example.habisin.R
-import com.example.habisin.ui.util.UiText
-import com.example.habisin.ui.util.asString
 import com.example.habisin.navigation.Routes
 import com.example.habisin.ui.components.HabisinButton
+import com.example.habisin.ui.components.HabisinCard
 import com.example.habisin.ui.components.HabisinCheckbox
 import com.example.habisin.ui.components.HabisinChip
 import com.example.habisin.ui.components.HabisinIcon
 import com.example.habisin.ui.components.HabisinIconKind
+import com.example.habisin.ui.components.HabisinTextAction
 import com.example.habisin.ui.components.HabisinTextField
+import com.example.habisin.ui.components.InfoBanner
+import com.example.habisin.ui.components.InfoBannerTone
 import com.example.habisin.ui.theme.HabisinColor
 import com.example.habisin.ui.theme.HabisinTheme
+import com.example.habisin.ui.util.UiText
+import com.example.habisin.ui.util.ValidationField
+import com.example.habisin.ui.util.asString
+import com.example.habisin.ui.util.rememberValidation
 import com.example.habisin.viewmodel.AuthViewModel
-
-/** Panjang minimal kata sandi sesuai SRS 3.1.1 (delapan karakter). */
-private const val MIN_PASSWORD_LENGTH = 8
 
 /**
  * Layar Masuk (frame 01 Login).
  *
- * Teks dari `strings.xml`, ukuran dari `dimens.xml`, warna dari [HabisinColor].
- * Isi layar dipisah ke [LoginContent] yang stateless agar mudah dipratinjau.
+ * Seluruh teks berasal dari `strings.xml`, ukuran dari `dimens.xml`, dan warna
+ * dari [HabisinColor]. Isi layar dipisah ke [LoginContent] yang stateless.
  */
 @Composable
 fun LoginScreen(
@@ -97,35 +103,49 @@ private fun LoginContent(
     onLogin: () -> Unit,
     onCreateAccount: () -> Unit,
 ) {
+    val focusManager = LocalFocusManager.current
+    val validation = rememberValidation()
+    val validationResult = validation.login(email, password)
+    val canSubmit = !loading && validationResult.isValid
+
     Column(
         Modifier
             .fillMaxSize()
             .background(HabisinColor.Cream)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = dimensionResource(R.dimen.space_24)),
+            .padding(horizontal = dimensionResource(R.dimen.screen_padding)),
     ) {
+        Spacer(Modifier.height(dimensionResource(R.dimen.space_32)))
+
+        // Identitas merek: ringkas dan bersih.
         Row(
-            Modifier.fillMaxWidth().padding(top = dimensionResource(R.dimen.auth_brand_top)),
+            Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_14)),
+            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_12)),
         ) {
             Box(
                 Modifier
-                    .size(dimensionResource(R.dimen.brand_mark_size))
-                    .background(HabisinColor.Green, RoundedCornerShape(dimensionResource(R.dimen.radius_17))),
+                    .size(dimensionResource(R.dimen.thumb_44))
+                    .background(
+                        HabisinColor.Green,
+                        RoundedCornerShape(dimensionResource(R.dimen.radius_14)),
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 HabisinIcon(
                     HabisinIconKind.Box,
-                    size = dimensionResource(R.dimen.icon_24),
+                    size = dimensionResource(R.dimen.icon_22),
                     color = HabisinColor.GreenSoft,
                     contentDescription = stringResource(R.string.app_name),
                 )
             }
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_2))) {
                 Text(
                     stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.displaySmall,
+                    style = MaterialTheme.typography.titleLarge,
                     color = HabisinColor.Ink,
                 )
                 Text(
@@ -136,99 +156,93 @@ private fun LoginContent(
             }
         }
 
+        Spacer(Modifier.height(dimensionResource(R.dimen.space_32)))
+
         Text(
             stringResource(R.string.login),
-            style = MaterialTheme.typography.displayLarge,
+            style = MaterialTheme.typography.displaySmall,
             color = HabisinColor.Ink,
-            modifier = Modifier.padding(top = dimensionResource(R.dimen.auth_heading_top)),
         )
         Text(
             stringResource(R.string.login_subtitle),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = HabisinColor.Muted,
-            modifier = Modifier.padding(
-                top = dimensionResource(R.dimen.space_6),
-                bottom = dimensionResource(R.dimen.space_24),
-            ),
+            modifier = Modifier.padding(top = dimensionResource(R.dimen.space_6)),
         )
 
-        HabisinTextField(
-            value = email,
-            onValueChange = onEmailChange,
-            label = stringResource(R.string.email_label),
-            placeholder = stringResource(R.string.email_placeholder),
-            keyboardType = KeyboardType.Email,
-            enabled = !loading,
-        )
-        Spacer(Modifier.height(dimensionResource(R.dimen.space_12)))
-        HabisinTextField(
-            value = password,
-            onValueChange = onPasswordChange,
-            label = stringResource(R.string.password_label),
-            placeholder = stringResource(R.string.password_placeholder),
-            isPassword = true,
-            keyboardType = KeyboardType.Password,
-            imeAction = ImeAction.Done,
-            enabled = !loading,
-        )
+        Spacer(Modifier.height(dimensionResource(R.dimen.space_20)))
 
-        Text(
-            stringResource(R.string.forgot_password),
-            style = MaterialTheme.typography.labelLarge,
-            color = HabisinColor.Green,
-            textAlign = TextAlign.End,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = dimensionResource(R.dimen.space_10)),
-        )
+        // Formulir utama dalam satu permukaan putih bersih.
+        HabisinCard(contentPadding = dimensionResource(R.dimen.space_20)) {
+            HabisinTextField(
+                value = email,
+                onValueChange = onEmailChange,
+                label = stringResource(R.string.email_label),
+                placeholder = stringResource(R.string.email_placeholder),
+                keyboardType = KeyboardType.Email,
+                imeAction = ImeAction.Next,
+                enabled = !loading,
+                errorText = validationResult.error(ValidationField.EMAIL)?.asString().takeIf { email.isNotBlank() },
+            )
+            Spacer(Modifier.height(dimensionResource(R.dimen.space_6)))
+            HabisinTextField(
+                value = password,
+                onValueChange = onPasswordChange,
+                label = stringResource(R.string.password_label),
+                placeholder = stringResource(R.string.password_placeholder, validation.passwordMinLength),
+                isPassword = true,
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done,
+                enabled = !loading,
+                errorText = validationResult.error(ValidationField.PASSWORD)?.asString().takeIf { password.isNotBlank() },
+                keyboardActions =
+                    KeyboardActions(
+                        onDone = {
+                            focusManager.clearFocus()
+                            if (canSubmit) onLogin()
+                        },
+                    ),
+            )
 
-        if (error != null) {
-            Text(
-                error?.asString().orEmpty(),
-                style = MaterialTheme.typography.bodySmall,
-                color = HabisinColor.Red,
-                modifier = Modifier.padding(top = dimensionResource(R.dimen.space_12)),
+            if (error != null) {
+                Spacer(Modifier.height(dimensionResource(R.dimen.space_4)))
+                InfoBanner(
+                    text = error.asString(),
+                    tone = InfoBannerTone.Danger,
+                    icon = HabisinIconKind.Help,
+                )
+            }
+
+            Spacer(Modifier.height(dimensionResource(R.dimen.space_10)))
+            HabisinButton(
+                text = stringResource(if (loading) R.string.login_loading else R.string.login),
+                onClick = {
+                    focusManager.clearFocus()
+                    onLogin()
+                },
+                enabled = canSubmit,
             )
         }
 
-        Spacer(Modifier.height(dimensionResource(R.dimen.space_28)))
-        HabisinButton(
-            text = stringResource(if (loading) R.string.login_loading else R.string.login),
-            onClick = onLogin,
-            enabled = !loading && email.isNotBlank() && password.isNotBlank(),
-        )
+        Spacer(Modifier.height(dimensionResource(R.dimen.space_16)))
 
         Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = dimensionResource(R.dimen.space_28)),
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_12)),
         ) {
-            Box(
-                Modifier
-                    .weight(1f)
-                    .height(dimensionResource(R.dimen.stroke_1))
-                    .background(HabisinColor.Border),
-            )
             Text(
-                stringResource(R.string.or_label),
-                style = MaterialTheme.typography.labelMedium,
-                color = HabisinColor.Faint,
+                stringResource(R.string.no_account),
+                style = MaterialTheme.typography.bodySmall,
+                color = HabisinColor.Muted,
             )
-            Box(
-                Modifier
-                    .weight(1f)
-                    .height(dimensionResource(R.dimen.stroke_1))
-                    .background(HabisinColor.Border),
+            HabisinTextAction(
+                text = stringResource(R.string.register),
+                onClick = onCreateAccount,
+                enabled = !loading,
             )
         }
 
-        HabisinButton(
-            text = stringResource(R.string.create_account_new),
-            onClick = onCreateAccount,
-            outlined = true,
-        )
         Text(
             stringResource(R.string.terms_note),
             style = MaterialTheme.typography.labelSmall,
@@ -237,7 +251,7 @@ private fun LoginContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    top = dimensionResource(R.dimen.auth_terms_top),
+                    top = dimensionResource(R.dimen.space_24),
                     bottom = dimensionResource(R.dimen.space_28),
                 ),
         )
@@ -279,7 +293,7 @@ fun RegisterScreen(
         onRoleChange = { seller = it },
         onAgreedChange = { agreed = it },
         onRegister = {
-            auth.register(name, email, password, seller) {
+            auth.register(name, email, password, confirmPassword, seller, agreed) {
                 nav.navigate(Routes.LOGIN) { popUpTo(Routes.REGISTER) { inclusive = true } }
             }
         },
@@ -310,31 +324,30 @@ private fun RegisterContent(
     onBack: () -> Unit,
     onLogin: () -> Unit,
 ) {
-    val passwordMismatch = confirmPassword.isNotEmpty() && confirmPassword != password
-    val canSubmit =
-        !loading && name.isNotBlank() && email.isNotBlank() &&
-            password.length >= MIN_PASSWORD_LENGTH && !passwordMismatch && agreed
+    val focusManager = LocalFocusManager.current
+    val validation = rememberValidation()
+    val validationResult = validation.register(name, email, password, confirmPassword, agreed)
+    val canSubmit = !loading && validationResult.isValid
+    val backCorner = RoundedCornerShape(dimensionResource(R.dimen.radius_14))
 
     Column(
         Modifier
             .fillMaxSize()
             .background(HabisinColor.Cream)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = dimensionResource(R.dimen.space_24)),
+            .padding(horizontal = dimensionResource(R.dimen.screen_padding)),
     ) {
+        Spacer(Modifier.height(dimensionResource(R.dimen.space_16)))
+
         Box(
             Modifier
-                .padding(top = dimensionResource(R.dimen.space_24))
                 .size(dimensionResource(R.dimen.top_bar_action_size))
-                .background(
-                    MaterialTheme.colorScheme.surface,
-                    RoundedCornerShape(dimensionResource(R.dimen.radius_14)),
-                )
-                .border(
-                    dimensionResource(R.dimen.stroke_1),
-                    HabisinColor.Border,
-                    RoundedCornerShape(dimensionResource(R.dimen.radius_14)),
-                )
+                .clip(backCorner)
+                .background(MaterialTheme.colorScheme.surface, backCorner)
+                .border(dimensionResource(R.dimen.stroke_1), HabisinColor.Border, backCorner)
                 .clickable { onBack() },
             contentAlignment = Alignment.Center,
         ) {
@@ -346,114 +359,128 @@ private fun RegisterContent(
             )
         }
 
+        Spacer(Modifier.height(dimensionResource(R.dimen.space_20)))
+
         Text(
             stringResource(R.string.create_account),
-            style = MaterialTheme.typography.displayMedium,
+            style = MaterialTheme.typography.displaySmall,
             color = HabisinColor.Ink,
-            modifier = Modifier.padding(top = dimensionResource(R.dimen.space_24)),
         )
         Text(
             stringResource(R.string.register_subtitle),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = HabisinColor.Muted,
-            modifier = Modifier.padding(
-                top = dimensionResource(R.dimen.space_10),
-                bottom = dimensionResource(R.dimen.space_4),
-            ),
+            modifier = Modifier.padding(top = dimensionResource(R.dimen.space_6)),
         )
 
-        HabisinTextField(
-            value = name,
-            onValueChange = onNameChange,
-            label = stringResource(R.string.name_label),
-            placeholder = stringResource(R.string.name_placeholder),
-            leadingIcon = HabisinIconKind.User,
-            enabled = !loading,
-        )
-        Spacer(Modifier.height(dimensionResource(R.dimen.space_12)))
-        HabisinTextField(
-            value = email,
-            onValueChange = onEmailChange,
-            label = stringResource(R.string.email_label),
-            placeholder = stringResource(R.string.email_placeholder),
-            keyboardType = KeyboardType.Email,
-            enabled = !loading,
-        )
-        Spacer(Modifier.height(dimensionResource(R.dimen.space_12)))
-        HabisinTextField(
-            value = password,
-            onValueChange = onPasswordChange,
-            label = stringResource(R.string.password_label),
-            placeholder = stringResource(R.string.password_placeholder),
-            isPassword = true,
-            keyboardType = KeyboardType.Password,
-            enabled = !loading,
-        )
-        Spacer(Modifier.height(dimensionResource(R.dimen.space_12)))
-        HabisinTextField(
-            value = confirmPassword,
-            onValueChange = onConfirmChange,
-            label = stringResource(R.string.confirm_label),
-            placeholder = stringResource(R.string.confirm_placeholder),
-            isPassword = true,
-            keyboardType = KeyboardType.Password,
-            imeAction = ImeAction.Done,
-            enabled = !loading,
-            errorText = if (passwordMismatch) stringResource(R.string.password_mismatch) else null,
-        )
+        Spacer(Modifier.height(dimensionResource(R.dimen.space_20)))
 
-        Text(
-            stringResource(R.string.role_label),
-            style = MaterialTheme.typography.labelMedium,
-            color = HabisinColor.Muted,
-            modifier = Modifier.padding(
-                top = dimensionResource(R.dimen.space_16),
-                bottom = dimensionResource(R.dimen.space_8),
-            ),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_8))) {
-            HabisinChip(
-                label = stringResource(R.string.buyer),
-                selected = !seller,
-                onClick = { onRoleChange(false) },
+        HabisinCard(contentPadding = dimensionResource(R.dimen.space_20)) {
+            HabisinTextField(
+                value = name,
+                onValueChange = onNameChange,
+                label = stringResource(R.string.name_label),
+                placeholder = stringResource(R.string.name_placeholder),
+                leadingIcon = HabisinIconKind.User,
+                imeAction = ImeAction.Next,
+                enabled = !loading,
+                errorText = validationResult.error(ValidationField.NAME)?.asString().takeIf { name.isNotBlank() },
             )
-            HabisinChip(
-                label = stringResource(R.string.seller),
-                selected = seller,
-                onClick = { onRoleChange(true) },
+            Spacer(Modifier.height(dimensionResource(R.dimen.space_4)))
+            HabisinTextField(
+                value = email,
+                onValueChange = onEmailChange,
+                label = stringResource(R.string.email_label),
+                placeholder = stringResource(R.string.email_placeholder),
+                keyboardType = KeyboardType.Email,
+                imeAction = ImeAction.Next,
+                enabled = !loading,
+                errorText = validationResult.error(ValidationField.EMAIL)?.asString().takeIf { email.isNotBlank() },
             )
-        }
+            Spacer(Modifier.height(dimensionResource(R.dimen.space_4)))
+            HabisinTextField(
+                value = password,
+                onValueChange = onPasswordChange,
+                label = stringResource(R.string.password_label),
+                placeholder = stringResource(R.string.password_placeholder, validation.passwordMinLength),
+                isPassword = true,
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Next,
+                enabled = !loading,
+                errorText = validationResult.error(ValidationField.PASSWORD)?.asString().takeIf { password.isNotBlank() },
+            )
+            Spacer(Modifier.height(dimensionResource(R.dimen.space_4)))
+            HabisinTextField(
+                value = confirmPassword,
+                onValueChange = onConfirmChange,
+                label = stringResource(R.string.confirm_label),
+                placeholder = stringResource(R.string.confirm_placeholder),
+                isPassword = true,
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done,
+                enabled = !loading,
+                errorText = validationResult.error(ValidationField.CONFIRM_PASSWORD)?.asString().takeIf { confirmPassword.isNotBlank() },
+                keyboardActions =
+                    KeyboardActions(
+                        onDone = {
+                            focusManager.clearFocus()
+                            if (canSubmit) onRegister()
+                        },
+                    ),
+            )
 
-        HabisinCheckbox(
-            checked = agreed,
-            onCheckedChange = onAgreedChange,
-            label = stringResource(R.string.register_terms_checkbox),
-            modifier = Modifier.padding(top = dimensionResource(R.dimen.space_12)),
-        )
-
-        if (error != null) {
             Text(
-                error?.asString().orEmpty(),
-                style = MaterialTheme.typography.bodySmall,
-                color = HabisinColor.Red,
-                modifier = Modifier.padding(top = dimensionResource(R.dimen.space_12)),
+                stringResource(R.string.role_label),
+                style = MaterialTheme.typography.labelSmall,
+                color = HabisinColor.Muted,
+                modifier = Modifier.padding(top = dimensionResource(R.dimen.space_8)),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_8))) {
+                HabisinChip(
+                    label = stringResource(R.string.buyer),
+                    selected = !seller,
+                    onClick = { onRoleChange(false) },
+                )
+                HabisinChip(
+                    label = stringResource(R.string.seller),
+                    selected = seller,
+                    onClick = { onRoleChange(true) },
+                )
+            }
+
+            HabisinCheckbox(
+                checked = agreed,
+                onCheckedChange = onAgreedChange,
+                label = stringResource(R.string.register_terms_checkbox),
+                modifier = Modifier.padding(top = dimensionResource(R.dimen.space_6)),
+            )
+
+            if (error != null) {
+                Spacer(Modifier.height(dimensionResource(R.dimen.space_4)))
+                InfoBanner(
+                    text = error.asString(),
+                    tone = InfoBannerTone.Danger,
+                    icon = HabisinIconKind.Help,
+                )
+            }
+
+            Spacer(Modifier.height(dimensionResource(R.dimen.space_10)))
+            HabisinButton(
+                text = stringResource(if (loading) R.string.register_loading else R.string.register),
+                onClick = {
+                    focusManager.clearFocus()
+                    onRegister()
+                },
+                enabled = canSubmit,
             )
         }
 
-        Spacer(Modifier.height(dimensionResource(R.dimen.space_24)))
-        HabisinButton(
-            text = stringResource(if (loading) R.string.register_loading else R.string.register),
-            onClick = onRegister,
-            enabled = canSubmit,
-        )
+        Spacer(Modifier.height(dimensionResource(R.dimen.space_16)))
 
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(
-                    top = dimensionResource(R.dimen.auth_terms_top),
-                    bottom = dimensionResource(R.dimen.space_28),
-                ),
+                .padding(bottom = dimensionResource(R.dimen.space_24)),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -462,12 +489,10 @@ private fun RegisterContent(
                 style = MaterialTheme.typography.bodySmall,
                 color = HabisinColor.Muted,
             )
-            Spacer(Modifier.size(dimensionResource(R.dimen.space_6)))
-            Text(
-                stringResource(R.string.login),
-                style = MaterialTheme.typography.labelLarge,
-                color = HabisinColor.Green,
-                modifier = Modifier.clickable { onLogin() },
+            HabisinTextAction(
+                text = stringResource(R.string.login),
+                onClick = onLogin,
+                enabled = !loading,
             )
         }
     }
@@ -515,13 +540,3 @@ private fun RegisterContentPreview() {
         )
     }
 }
-
-// Habisin: feat(authscreens): add state handling
-
-// Habisin: feat(authscreens): add screen integration
-
-// Habisin: feat(authscreens): refine error handling
-
-// Habisin: feat(authscreens): refine loading state
-
-// Habisin: feat(authscreens): complete feature wiring
