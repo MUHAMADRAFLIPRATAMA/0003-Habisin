@@ -1,12 +1,23 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-
 package com.example.habisin.ui.screens
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -14,22 +25,39 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.example.habisin.R
-import com.example.habisin.ui.util.asString
 import com.example.habisin.data.api.FavoriteResponse
+import com.example.habisin.navigation.Routes
+import com.example.habisin.ui.components.EmptyState
+import com.example.habisin.ui.components.HabisinBottomNav
+import com.example.habisin.ui.components.HabisinCard
+import com.example.habisin.ui.components.HabisinDialog
+import com.example.habisin.ui.components.HabisinIconKind
+import com.example.habisin.ui.components.HabisinScreen
+import com.example.habisin.ui.components.HabisinSearchField
+import com.example.habisin.ui.components.HabisinSectionHeader
+import com.example.habisin.ui.components.HabisinTextAction
+import com.example.habisin.ui.components.HabisinTextField
 import com.example.habisin.ui.components.ProductCard
+import com.example.habisin.ui.components.habisinContentPadding
+import com.example.habisin.ui.theme.HabisinColor
+import com.example.habisin.ui.util.asString
+import com.example.habisin.ui.util.rememberValidation
 import com.example.habisin.viewmodel.OrderViewModel
 import com.example.habisin.viewmodel.SocialViewModel
 
-@Composable fun FavoritesScreen(
+@Composable
+fun FavoritesScreen(
     nav: NavHostController,
     vm: SocialViewModel = viewModel(),
     orderVm: OrderViewModel = viewModel(),
 ) {
+    val validation = rememberValidation()
     val items by vm.favorites.collectAsState()
     val query by vm.favoriteQuery.collectAsState()
     val message by vm.message.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     var noteTarget by remember { mutableStateOf<FavoriteResponse?>(null) }
+
     LaunchedEffect(Unit) { vm.loadFavorites() }
 
     val messageText = message?.asString()
@@ -40,78 +68,91 @@ import com.example.habisin.viewmodel.SocialViewModel
         }
     }
 
-    Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.favorites_title)) }) },
-        snackbarHost = { SnackbarHost(snackbar) },
+    HabisinScreen(
+        title = stringResource(R.string.favorites_title),
+        snackbarHostState = snackbar,
+        bottomBar = {
+            HabisinBottomNav(
+                current = Routes.FAVORITES,
+                onSelect = { route -> if (route != Routes.FAVORITES) nav.navigate(route) },
+            )
+        },
     ) { pad ->
         LazyColumn(
-            Modifier.fillMaxSize().padding(pad),
-            contentPadding = PaddingValues(dimensionResource(R.dimen.space_16)),
+            modifier = Modifier.fillMaxSize().padding(pad),
+            contentPadding = habisinContentPadding(),
             verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_12)),
         ) {
             item {
-                Card(
-                    Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(dimensionResource(R.dimen.radius_22)),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                ) {
-                    Column(Modifier.padding(dimensionResource(R.dimen.space_18)), verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_4))) {
-                        Text(stringResource(R.string.favorites_title), style = MaterialTheme.typography.headlineSmall)
-                        Text(stringResource(R.string.favorites_count, items.size), style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-            }
-            item {
-                OutlinedTextField(
+                HabisinSearchField(
                     value = query,
                     onValueChange = vm::setFavoriteQuery,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.favorites_search_hint)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    placeholder = stringResource(R.string.favorites_search_hint),
                 )
             }
-            if (items.isEmpty()) {
+
+            if (items.isNotEmpty()) {
                 item {
-                    Card(
-                        Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(dimensionResource(R.dimen.radius_20)),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    ) {
-                        Text(stringResource(R.string.favorites_empty), Modifier.padding(dimensionResource(R.dimen.space_20)))
-                    }
+                    HabisinSectionHeader(
+                        title = stringResource(R.string.favorites_count, items.size),
+                    )
                 }
             }
-            items(items, key = { it.id }) { favorite ->
-                Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_6))) {
-                if (favorite.catatan.isNotBlank()) {
-                    Text(
-                        stringResource(R.string.favorite_note, favorite.catatan),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+
+            if (items.isEmpty()) {
+                item {
+                    EmptyState(
+                        title = stringResource(R.string.favorites_empty),
+                        icon = HabisinIconKind.Heart,
+                        actionLabel = stringResource(R.string.home_nav),
+                        onAction = { nav.navigate(Routes.HOME) },
                     )
                 }
-                OutlinedButton(onClick = { noteTarget = favorite }) {
-                    Text(stringResource(R.string.favorite_note_edit))
-                }
-                favorite.product?.let { product ->
-                    ProductCard(
-                        product = product,
-                        isFavorite = true,
-                        onOrder = { id, quantity -> orderVm.create(id, quantity) { vm.loadFavorites() } },
-                        onAskAi = { product ->
-                            nav.currentBackStackEntry?.savedStateHandle?.apply {
-                                set("ai_product", product.name)
-                                set("ai_product_id", product.id)
-                                set("ai_product_description", product.description)
-                                set("ai_product_price", product.discountPrice)
-                                set("ai_product_stock", product.stock)
-                            }
-                            nav.navigate(com.example.habisin.navigation.Routes.AI)
-                        },
-                        onFavorite = { vm.remove(favorite.id) },
-                    )
-                }
+            } else {
+                items(items, key = { it.id }) { favorite ->
+                    HabisinCard {
+                        favorite.product?.let { product ->
+                            ProductCard(
+                                product = product,
+                                isFavorite = true,
+                                onOrder = { id, quantity, stock ->
+                                    orderVm.create(id, quantity, stock) { vm.loadFavorites() }
+                                },
+                                onAskAi = { selected ->
+                                    nav.currentBackStackEntry?.savedStateHandle?.apply {
+                                        set("ai_product", selected.name)
+                                        set("ai_product_id", selected.id)
+                                        set("ai_product_description", selected.description)
+                                        set("ai_product_price", selected.discountPrice)
+                                        set("ai_product_stock", selected.stock)
+                                    }
+                                    nav.navigate(Routes.AI)
+                                },
+                                onFavorite = { vm.remove(favorite.id) },
+                            )
+                        }
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text =
+                                    if (favorite.catatan.isNotBlank()) {
+                                        stringResource(R.string.favorite_note, favorite.catatan)
+                                    } else {
+                                        stringResource(R.string.favorite_note_hint)
+                                    },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (favorite.catatan.isNotBlank()) HabisinColor.Ink2 else HabisinColor.Faint,
+                                modifier = Modifier.weight(1f),
+                            )
+                            HabisinTextAction(
+                                text = stringResource(R.string.favorite_note_edit),
+                                onClick = { noteTarget = favorite },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -119,35 +160,26 @@ import com.example.habisin.viewmodel.SocialViewModel
 
     noteTarget?.let { favorite ->
         var note by remember(favorite.id) { mutableStateOf(favorite.catatan) }
-        AlertDialog(
-            onDismissRequest = { noteTarget = null },
-            title = { Text(stringResource(R.string.favorite_note_title)) },
-            text = {
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = { Text(stringResource(R.string.favorite_note_hint)) },
-                )
+        HabisinDialog(
+            title = stringResource(R.string.favorite_note_title),
+            onDismiss = { noteTarget = null },
+            confirmLabel = stringResource(R.string.save),
+            onConfirm = {
+                vm.updateNote(favorite.id, note)
+                noteTarget = null
             },
-            confirmButton = {
-                Button(onClick = {
-                    vm.updateNote(favorite.id, note)
-                    noteTarget = null
-                }) { Text(stringResource(R.string.save)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { noteTarget = null }) { Text(stringResource(R.string.cancel)) }
-            },
-        )
+            dismissLabel = stringResource(R.string.cancel),
+        ) {
+            HabisinTextField(
+                value = note,
+                onValueChange = { value ->
+                    if (value.length <= validation.favoriteNoteMaxLength) note = value
+                },
+                label = stringResource(R.string.favorite_note_hint),
+                singleLine = false,
+                minLines = 3,
+                imeAction = ImeAction.Default,
+            )
+        }
     }
 }
-
-// Habisin: feat(favoritesscreen): add state handling
-
-// Habisin: feat(favoritesscreen): add screen integration
-
-// Habisin: feat(favoritesscreen): refine error handling
-
-// Habisin: feat(favoritesscreen): refine loading state
-
-// Habisin: feat(favoritesscreen): complete feature wiring
