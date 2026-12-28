@@ -48,6 +48,7 @@ import com.example.habisin.data.api.ReviewResponse
 import com.example.habisin.navigation.Routes
 import com.example.habisin.ui.components.HabisinTopBar
 import com.example.habisin.ui.theme.HabisinColor
+import com.example.habisin.ui.util.rememberValidation
 import com.example.habisin.viewmodel.ReviewsViewModel
 
 @Composable
@@ -55,6 +56,7 @@ fun ReviewsScreen(
     nav: NavHostController,
     vm: ReviewsViewModel = viewModel(),
 ) {
+    val validation = rememberValidation()
     val reviews by vm.reviews.collectAsState()
     val query by vm.query.collectAsState()
     val ratingFilter by vm.rating.collectAsState()
@@ -175,13 +177,15 @@ fun ReviewsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_8))) {
                     Text(stringResource(R.string.rating_value, rating))
                     Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_4))) {
-                        (1..5).forEach { value ->
+                        (validation.ratingMin..validation.ratingMax).forEach { value ->
                             TextButton(onClick = { rating = value }) { Text(value.toString()) }
                         }
                     }
                     OutlinedTextField(
                         value = comment,
-                        onValueChange = { comment = it },
+                        onValueChange = { value ->
+                            if (value.length <= validation.reviewCommentMaxLength) comment = value
+                        },
                         label = { Text(stringResource(R.string.comment)) },
                     )
                 }
