@@ -7,30 +7,94 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.runtime.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.example.habisin.R
-import com.example.habisin.ui.util.asString
 import com.example.habisin.data.api.ProductRequest
 import com.example.habisin.data.model.Product
+import com.example.habisin.data.session.ProductImageStore
+import com.example.habisin.ui.components.EmptyState
+import com.example.habisin.ui.components.HabisinBottomBar
+import com.example.habisin.ui.components.HabisinButton
+import com.example.habisin.ui.components.HabisinCard
+import com.example.habisin.ui.components.HabisinChip
+import com.example.habisin.ui.components.HabisinIcon
+import com.example.habisin.ui.components.HabisinIconKind
+import com.example.habisin.ui.components.HabisinScreen
+import com.example.habisin.ui.components.HabisinSearchField
+import com.example.habisin.ui.components.HabisinSectionHeader
+import com.example.habisin.ui.components.HabisinStatusPill
+import com.example.habisin.ui.components.HabisinTextAction
+import com.example.habisin.ui.components.HabisinTextField
+import com.example.habisin.ui.components.InfoBanner
+import com.example.habisin.ui.components.InfoBannerTone
+import com.example.habisin.ui.components.StatCard
+import com.example.habisin.ui.components.StockPill
+import com.example.habisin.ui.components.TextActionTone
+import com.example.habisin.ui.theme.HabisinColor
+import com.example.habisin.ui.util.UiText
+import com.example.habisin.ui.util.ValidationField
+import com.example.habisin.ui.util.ValidationResult
+import com.example.habisin.ui.util.asString
+import com.example.habisin.ui.util.rememberValidation
+import com.example.habisin.ui.util.rupiah
 import com.example.habisin.viewmodel.ImageUpload
 import com.example.habisin.viewmodel.SellerViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.InputStream
 import java.util.Calendar
 import java.util.Locale
 
@@ -55,174 +119,314 @@ fun SellerScreen(
     val orders by vm.orders.collectAsState()
     val productQuery by vm.productQuery.collectAsState()
     var editing by remember { mutableStateOf<Product?>(null) }
+    var selectedTab by remember { mutableIntStateOf(0) }
+
     LaunchedEffect(Unit) { vm.refresh() }
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.seller_dashboard)) }) }) { pad ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(pad)
-                .padding(horizontal = dimensionResource(R.dimen.space_16), vertical = dimensionResource(R.dimen.space_12)),
-            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_10)),
+
+    val openAddProduct = { editing = Product(0, "", "", 0, 0, 0) }
+    val visibleProducts = vm.visibleProducts()
+
+    HabisinScreen(
+        title = stringResource(R.string.seller_dashboard),
+        subtitle = stringResource(R.string.seller_dashboard_subtitle),
+        onBack = { nav.popBackStack() },
+        actionIcon = HabisinIconKind.Plus,
+        actionContentDescription = stringResource(R.string.add_product),
+        onAction = openAddProduct,
+    ) { pad ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(pad),
+            contentPadding =
+                PaddingValues(
+                    horizontal = dimensionResource(R.dimen.screen_padding),
+                    vertical = dimensionResource(R.dimen.section_gap),
+                ),
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_12)),
         ) {
-            Card(
-                Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(dimensionResource(R.dimen.radius_22)),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-            ) {
-                Column(Modifier.padding(dimensionResource(R.dimen.space_18))) {
-                    Text(stringResource(R.string.seller_dashboard), style = MaterialTheme.typography.headlineSmall)
-                    Text(stringResource(R.string.seller_dashboard_subtitle), style = MaterialTheme.typography.bodyMedium)
-                    Spacer(Modifier.height(dimensionResource(R.dimen.space_10)))
-                    Button(
-                        onClick = {
-                            editing = Product(0, "", "", 0, 0, 0)
-                        },
-                        enabled = !loading,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape =
-                            RoundedCornerShape(
-                                dimensionResource(R.dimen.radius_14),
-                            ),
-                    ) { Text(stringResource(R.string.add_product)) }
+            // Ringkasan angka penjual.
+            item {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_12)),
+                ) {
+                    StatCard(
+                        label = stringResource(R.string.my_products),
+                        value = stringResource(R.string.count_value, products.size),
+                        icon = HabisinIconKind.Box,
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatCard(
+                        label = stringResource(R.string.incoming_orders),
+                        value = stringResource(R.string.count_value, orders.size),
+                        icon = HabisinIconKind.Receipt,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
+
+            item {
+                HabisinButton(
+                    text = stringResource(R.string.add_product),
+                    onClick = openAddProduct,
+                    enabled = !loading,
+                )
+            }
+
             message?.let { uiText ->
-                val berhasil =
-                    uiText is com.example.habisin.ui.util.UiText.Res &&
+                val isSuccess =
+                    uiText is UiText.Res &&
                         uiText.id in
                         setOf(
                             R.string.msg_product_saved,
                             R.string.msg_product_deleted,
                         )
-                Text(
-                    uiText.asString(),
-                    color = if (berhasil) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                )
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_10))) {
-                Card(Modifier.weight(1f), shape = RoundedCornerShape(dimensionResource(R.dimen.radius_16))) {
-                    Column(Modifier.padding(dimensionResource(R.dimen.space_14))) {
-                        Text(stringResource(R.string.count_value, products.size), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
-                        Text(stringResource(R.string.my_products), style = MaterialTheme.typography.labelMedium)
-                    }
-                }
-                Card(Modifier.weight(1f), shape = RoundedCornerShape(dimensionResource(R.dimen.radius_16))) {
-                    Column(Modifier.padding(dimensionResource(R.dimen.space_14))) {
-                        Text(stringResource(R.string.count_value, orders.size), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
-                        Text(stringResource(R.string.incoming_orders), style = MaterialTheme.typography.labelMedium)
-                    }
+                item {
+                    InfoBanner(
+                        text = uiText.asString(),
+                        tone = if (isSuccess) InfoBannerTone.Success else InfoBannerTone.Danger,
+                        icon = if (isSuccess) HabisinIconKind.Check else HabisinIconKind.Help,
+                    )
                 }
             }
-            Spacer(Modifier.height(dimensionResource(R.dimen.space_8)))
-            if (loading) CircularProgressIndicator()
-            Text(stringResource(R.string.incoming_orders), style = MaterialTheme.typography.titleLarge)
-            orders.forEach { order ->
-                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(dimensionResource(R.dimen.radius_18))) {
-                    Column(Modifier.padding(dimensionResource(R.dimen.space_14))) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(stringResource(R.string.order_number, order.id), style = MaterialTheme.typography.titleMedium)
-                            AssistChip(onClick = {}, label = { Text(stringResource(sellerStatusLabel(order.status), order.status)) })
+
+            if (loading) {
+                item {
+                    Box(
+                        Modifier.fillMaxWidth().padding(vertical = dimensionResource(R.dimen.space_12)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(color = HabisinColor.Green)
+                    }
+                }
+            }
+
+            // Tab sejajar: Pesanan masuk & Produk saya.
+            item {
+                val trackCorner = RoundedCornerShape(dimensionResource(R.dimen.radius_16))
+                val tabCorner = RoundedCornerShape(dimensionResource(R.dimen.radius_12))
+                val tabs =
+                    listOf(
+                        stringResource(R.string.incoming_orders),
+                        stringResource(R.string.my_products),
+                    )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface, trackCorner)
+                        .border(dimensionResource(R.dimen.stroke_1), HabisinColor.Border, trackCorner)
+                        .padding(dimensionResource(R.dimen.space_4)),
+                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_4)),
+                ) {
+                    tabs.forEachIndexed { index, label ->
+                        val active = selectedTab == index
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(dimensionResource(R.dimen.button_height_small))
+                                .clip(tabCorner)
+                                .background(if (active) HabisinColor.Green else HabisinColor.Cream, tabCorner)
+                                .clickable { selectedTab = index },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (active) HabisinColor.Surface else HabisinColor.Ink2,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
-                        Text(stringResource(R.string.order_total, order.total_harga), color = MaterialTheme.colorScheme.primary)
-                        Text(
-                            stringResource(
-                                R.string.payment_status,
-                                stringResource(
-                                    if (order.status_bayar ==
-                                        "sudah_dibayar"
-                                    ) {
-                                        R.string.payment_paid
-                                    } else {
-                                        R.string.payment_unpaid
-                                    },
-                                ),
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
+                    }
+                }
+            }
+
+            if (selectedTab == 0) {
+                if (orders.isEmpty() && !loading) {
+                    item {
+                        EmptyState(
+                            title = stringResource(R.string.incoming_orders_empty),
+                            icon = HabisinIconKind.Receipt,
                         )
-                        Row {
-                            if (order.status == "menunggu" &&
-                                order.status_bayar == "sudah_dibayar"
+                    }
+                } else {
+                    items(orders, key = { it.id }) { order ->
+                        val isPositive = order.status == "siap_diambil" || order.status == "selesai"
+                        val isPaid = order.status_bayar == "sudah_dibayar"
+                        HabisinCard {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                TextButton({ vm.updateOrderStatus(order.id, "diproses") }) { Text(stringResource(R.string.process_order)) }
+                                Text(
+                                    stringResource(R.string.order_number, order.id),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = HabisinColor.Ink,
+                                )
+                                HabisinStatusPill(
+                                    text = stringResource(sellerStatusLabel(order.status)),
+                                    positive = isPositive,
+                                )
                             }
-                            ; if (order.status ==
-                                "diproses"
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                TextButton(
-                                    { vm.updateOrderStatus(order.id, "siap_diambil") },
-                                ) { Text(stringResource(R.string.seller_ready_pickup)) }
+                                Text(
+                                    rupiah(order.total_harga),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = HabisinColor.Green,
+                                )
+                                Text(
+                                    stringResource(
+                                        R.string.payment_status,
+                                        stringResource(
+                                            if (isPaid) R.string.payment_paid else R.string.payment_unpaid,
+                                        ),
+                                    ),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (isPaid) HabisinColor.Green else HabisinColor.Muted,
+                                )
                             }
-                            if (order.status ==
-                                "siap_diambil"
-                            ) {
-                                TextButton(
-                                    { vm.updateOrderStatus(order.id, "selesai") },
-                                ) { Text(stringResource(R.string.complete_order)) }
-                            }
-                            if ((
-                                    order.status ==
-                                        "menunggu" ||
-                                        order.status == "diproses"
-                                ) &&
-                                order.status_bayar != "sudah_dibayar"
-                            ) {
-                                TextButton(
-                                    { vm.updateOrderStatus(order.id, "dibatalkan") },
-                                ) { Text(stringResource(R.string.cancel_order)) }
+                            val hasActions =
+                                (order.status == "menunggu" && isPaid) ||
+                                    order.status == "diproses" ||
+                                    order.status == "siap_diambil" ||
+                                    ((order.status == "menunggu" || order.status == "diproses") && !isPaid)
+                            if (hasActions) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(dimensionResource(R.dimen.stroke_1))
+                                        .background(HabisinColor.BorderSoft),
+                                )
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    if ((order.status == "menunggu" || order.status == "diproses") && !isPaid) {
+                                        HabisinTextAction(
+                                            text = stringResource(R.string.cancel_order),
+                                            onClick = { vm.updateOrderStatus(order.id, "dibatalkan") },
+                                            tone = TextActionTone.Danger,
+                                        )
+                                    }
+                                    if (order.status == "menunggu" && isPaid) {
+                                        HabisinTextAction(
+                                            text = stringResource(R.string.process_order),
+                                            onClick = { vm.updateOrderStatus(order.id, "diproses") },
+                                        )
+                                    }
+                                    if (order.status == "diproses") {
+                                        HabisinTextAction(
+                                            text = stringResource(R.string.seller_ready_pickup),
+                                            onClick = { vm.updateOrderStatus(order.id, "siap_diambil") },
+                                        )
+                                    }
+                                    if (order.status == "siap_diambil") {
+                                        HabisinTextAction(
+                                            text = stringResource(R.string.complete_order),
+                                            onClick = { vm.updateOrderStatus(order.id, "selesai") },
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
-            }
-            Text(stringResource(R.string.my_products), style = MaterialTheme.typography.titleLarge)
-            OutlinedTextField(
-                value = productQuery,
-                onValueChange = vm::setProductQuery,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.products_search_hint)) },
-                singleLine = true,
-            )
-            vm.visibleProducts().forEach { product ->
-                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(dimensionResource(R.dimen.radius_16))) {
-                    ListItem(headlineContent = { Text(product.name) }, supportingContent = {
-                        Column {
-                            Text(stringResource(R.string.price_stock, product.discountPrice, product.stock))
+            } else {
+                item {
+                    HabisinSearchField(
+                        value = productQuery,
+                        onValueChange = vm::setProductQuery,
+                        placeholder = stringResource(R.string.products_search_hint),
+                    )
+                }
+
+                if (visibleProducts.isEmpty() && !loading) {
+                    item {
+                        EmptyState(
+                            title = stringResource(R.string.seller_products_empty),
+                            icon = HabisinIconKind.Box,
+                            actionLabel = stringResource(R.string.add_product),
+                            onAction = openAddProduct,
+                        )
+                    }
+                } else {
+                    items(visibleProducts, key = { it.id }) { product ->
+                        HabisinCard {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    product.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = HabisinColor.Ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Spacer(Modifier.width(dimensionResource(R.dimen.space_8)))
+                                StockPill(stringResource(R.string.stock_left, product.stock))
+                            }
+                            Text(
+                                rupiah(product.discountPrice),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = HabisinColor.Green,
+                            )
                             Text(
                                 product.consumeBy?.let {
                                     stringResource(R.string.consume_by_value, it)
-                                } ?: stringResource(
-                                    R.string.expiry_not_set,
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                } ?: stringResource(R.string.expiry_not_set),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = HabisinColor.Muted,
                             )
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(dimensionResource(R.dimen.stroke_1))
+                                    .background(HabisinColor.BorderSoft),
+                            )
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                HabisinTextAction(
+                                    text = stringResource(R.string.edit),
+                                    onClick = { editing = product },
+                                )
+                                HabisinTextAction(
+                                    text = stringResource(R.string.delete),
+                                    onClick = { vm.delete(product.id) },
+                                    tone = TextActionTone.Danger,
+                                )
+                            }
                         }
-                    }, trailingContent = {
-                        Row {
-                            TextButton({ editing = product }) { Text(stringResource(R.string.edit)) }
-                            TextButton({ vm.delete(product.id) }) { Text(stringResource(R.string.delete)) }
-                        }
-                    })
+                    }
                 }
             }
         }
     }
+
     editing?.let { product ->
-        ProductForm(product, vm, { body, image ->
-            vm.save(
-                if (product.id ==
-                    0L
-                ) {
-                    null
-                } else {
-                    product.id
-                },
-                body,
-                image,
-            )
-            ; editing = null
-        }, { editing = null })
+        ProductForm(
+            product = product,
+            vm = vm,
+            save = { body, image ->
+                vm.save(
+                    if (product.id == 0L) null else product.id,
+                    body,
+                    image,
+                )
+                editing = null
+            },
+            cancel = { editing = null },
+        )
     }
 }
 
@@ -234,37 +438,53 @@ private fun ProductForm(
     cancel: () -> Unit,
 ) {
     val context = LocalContext.current
-    val imageStore =
-        remember {
-            com.example.habisin.data.session
-                .ProductImageStore(context)
-        }
+    val validation = rememberValidation()
+    val pickerScope = rememberCoroutineScope()
+    var showValidation by remember { mutableStateOf(false) }
+    var imageError by remember { mutableStateOf<UiText?>(null) }
+    var selectedImageValidation by remember { mutableStateOf<ValidationResult?>(null) }
+    val imageStore = remember { ProductImageStore(context) }
     var imageUri by remember { mutableStateOf(imageStore.get(product.id)) }
     var selectedImage by remember { mutableStateOf<ImageUpload?>(null) }
+
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-            uri?.let {
-                imageUri = it.toString()
-                imageStore.save(product.id, it.toString())
-                val bytes = context.contentResolver.openInputStream(it)?.use(java.io.InputStream::readBytes)
-                if (bytes !=
-                    null
-                ) {
-                    selectedImage = ImageUpload("product_${product.id}.jpg", context.contentResolver.getType(it) ?: "image/jpeg", bytes)
+            uri?.let { selectedUri ->
+                pickerScope.launch {
+                    val (mimeType, bytes, imageValidation) =
+                        withContext(Dispatchers.IO) {
+                            val mimeType = context.contentResolver.getType(selectedUri)
+                            val bytes =
+                                context.contentResolver
+                                    .openInputStream(selectedUri)
+                                    ?.use(InputStream::readBytes)
+                            val imageValidation = validation.productImage(mimeType, bytes)
+                            Triple(mimeType, bytes, imageValidation)
+                        }
+                    if (imageValidation.isValid && mimeType != null && bytes != null) {
+                        imageUri = selectedUri.toString()
+                        imageStore.save(product.id, selectedUri.toString())
+                        selectedImage = ImageUpload("product_${product.id}.jpg", mimeType, bytes)
+                        selectedImageValidation = imageValidation
+                        imageError = null
+                    } else {
+                        selectedImageValidation = imageValidation
+                        imageError = imageValidation.message
+                        showValidation = true
+                    }
                 }
             }
         }
+
     var name by remember { mutableStateOf(product.name) }
     var desc by remember { mutableStateOf(product.description) }
     var foodType by remember { mutableStateOf(product.foodType) }
     var normal by remember { mutableStateOf(product.normalPrice.toString().takeUnless { it == "0" } ?: "") }
-    var discount by remember {
-        mutableStateOf(product.discountPrice.toString().takeUnless { it == "0" } ?: "")
-    }
+    var discount by remember { mutableStateOf(product.discountPrice.toString().takeUnless { it == "0" } ?: "") }
     var stock by remember { mutableStateOf(product.stock.toString()) }
     var consumeBy by remember { mutableStateOf(product.consumeBy.orEmpty()) }
     var storage by remember { mutableStateOf(product.storage) }
-    val calendar = remember { Calendar.getInstance() }
+
     val dates =
         remember {
             (0..30)
@@ -279,7 +499,12 @@ private fun ProductForm(
                     )
                 }
         }
-    val times = remember { (0..23).flatMap { hour -> listOf("%02d:00".format(Locale.US, hour), "%02d:30".format(Locale.US, hour)) } }
+    val times =
+        remember {
+            (0..23).flatMap { hour ->
+                listOf("%02d:00".format(Locale.US, hour), "%02d:30".format(Locale.US, hour))
+            }
+        }
     var dateExpanded by remember { mutableStateOf(false) }
     var timeExpanded by remember { mutableStateOf(false) }
     var selectedDate by remember { mutableStateOf(consumeBy.take(10)) }
@@ -288,192 +513,373 @@ private fun ProductForm(
     fun updateConsumeBy() {
         consumeBy = if (selectedDate.isBlank()) "" else "$selectedDate $selectedTime"
     }
+
     val loading by vm.loading.collectAsState()
-    val aiText by vm.aiText.collectAsState()
     val aiDescription by vm.aiDescription.collectAsState()
     val aiPrice by vm.aiPrice.collectAsState()
-    AlertDialog(onDismissRequest = cancel, title = {
-        Text(
-            stringResource(
-                if (product.id ==
-                    0L
-                ) {
-                    R.string.product_title_add
-                } else {
-                    R.string.product_title_edit
-                },
-            ),
+
+    LaunchedEffect(aiDescription) {
+        aiDescription?.let { desc = it }
+    }
+
+    val normalValue = normal.toIntOrNull()
+    val discountValue = discount.toIntOrNull()
+    val stockValue = stock.toIntOrNull()
+    val productValidation =
+        validation.product(
+            name = name,
+            description = desc,
+            normalPrice = normalValue,
+            discountPrice = discountValue,
+            stock = stockValue,
+            foodType = foodType,
+            consumeBy = consumeBy.ifBlank { null },
+            storage = storage,
         )
-    }, text = {
-        Column(Modifier.verticalScroll(rememberScrollState()).fillMaxWidth()) {
-            TextButton(onClick = { picker.launch("image/*") }) { Text(stringResource(R.string.choose_image)) }
+    val imageValidation = selectedImageValidation
+    val formError = imageError ?: productValidation.message ?: imageValidation?.message
+    val canSave =
+        imageError == null &&
+            productValidation.isValid &&
+            (imageValidation == null || imageValidation.isValid)
+
+    val bitmap =
+        remember(imageUri) {
             imageUri?.let { uri ->
-                val bitmap = remember(uri) { BitmapFactory.decodeStream(context.contentResolver.openInputStream(Uri.parse(uri))) }
-                bitmap?.let {
-                    Image(
-                        it.asImageBitmap(),
-                        stringResource(R.string.product_image),
-                        Modifier.fillMaxWidth().height(dimensionResource(R.dimen.image_hero_height)),
-                        contentScale = ContentScale.Crop,
-                    )
-                }
-            }
-            OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) })
-            TextButton(
-                onClick = { vm.suggestDescription(name, foodType) },
-                enabled =
-                    name.isNotBlank() && !loading,
-            ) { Text(stringResource(R.string.ai_description)) }
-            aiDescription?.let { desc = it }
-            OutlinedTextField(desc, {
-                desc =
-                    it
-            }, label = { Text(stringResource(R.string.description)) })
-            OutlinedTextField(foodType, { foodType = it }, label = { Text(stringResource(R.string.food_type)) })
-            OutlinedTextField(normal, {
-                normal =
-                    it.filter(Char::isDigit)
-            }, label = { Text(stringResource(R.string.normal_price)) })
-            TextButton(onClick = {
-                normal.toIntOrNull()?.let { vm.suggestPrice(name, it, consumeBy.ifBlank { null }) }
-            }) { Text(stringResource(R.string.ai_price)) }
-            aiPrice?.let {
-                TextButton(onClick = {
-                    discount =
-                        it.toString()
-                }) { Text(stringResource(R.string.use_ai_price, it)) }
-            }
-            OutlinedTextField(discount, {
-                discount =
-                    it.filter(Char::isDigit)
-            }, label = { Text(stringResource(R.string.discount_price)) })
-            OutlinedTextField(stock, {
-                stock =
-                    it.filter(Char::isDigit)
-            }, label = { Text(stringResource(R.string.stock)) })
-            ExposedDropdownMenuBox(expanded = dateExpanded, onExpandedChange = {
-                dateExpanded =
-                    !dateExpanded
-            }) {
-                OutlinedTextField(selectedDate, {
-                }, readOnly = true, label = {
-                    Text(stringResource(R.string.expiry_picker_label))
-                }, placeholder = {
-                    Text(stringResource(R.string.expiry_placeholder))
-                }, trailingIcon = {
-                    ExposedDropdownMenuDefaults.TrailingIcon(
-                        dateExpanded,
-                    )
-                }, modifier = Modifier.menuAnchor().fillMaxWidth())
-                ExposedDropdownMenu(expanded = dateExpanded, onDismissRequest = {
-                    dateExpanded =
-                        false
-                }) {
-                    dates.forEach { date ->
-                        DropdownMenuItem(text = { Text(date) }, onClick = {
-                            selectedDate =
-                                date
-                            ; dateExpanded = false
-                            updateConsumeBy()
-                        })
+                runCatching {
+                    context.contentResolver.openInputStream(Uri.parse(uri))?.use {
+                        BitmapFactory.decodeStream(it)?.asImageBitmap()
                     }
-                }
-            }
-            ExposedDropdownMenuBox(expanded = timeExpanded, onExpandedChange = {
-                timeExpanded =
-                    !timeExpanded
-            }) {
-                OutlinedTextField(
-                    selectedTime,
-                    {
-                    },
-                    readOnly = true,
-                    label = {
-                        Text(stringResource(R.string.pick_time))
-                    },
-                    trailingIcon = {
-                        ExposedDropdownMenuDefaults
-                            .TrailingIcon(
-                                timeExpanded,
-                            )
-                    },
-                    modifier =
-                        Modifier
-                            .menuAnchor()
-                            .fillMaxWidth(),
-                )
-                ExposedDropdownMenu(expanded = timeExpanded, onDismissRequest = {
-                    timeExpanded =
-                        false
-                }) {
-                    times.forEach { time ->
-                        DropdownMenuItem(text = {
-                            Text(
-                                time,
-                            )
-                        }, onClick = {
-                            selectedTime =
-                                time
-                            ; timeExpanded = false
-                            updateConsumeBy()
-                        })
-                    }
-                }
-            }
-            TextButton(onClick = {
-                selectedDate =
-                    ""
-                ; consumeBy = ""
-            }) { Text(stringResource(R.string.clear_date)) }
-            TextButton(onClick = {
-                storage =
-                    if (storage ==
-                        "dingin"
-                    ) {
-                        "suhu_ruang"
-                    } else {
-                        "dingin"
-                    }
-            }) {
-                Text(
-                    stringResource(
-                        R.string.storage_toggle,
-                        stringResource(
-                            if (storage ==
-                                "dingin"
-                            ) {
-                                R.string.storage_cold
-                            } else {
-                                R.string.storage_room
-                            },
-                        ),
-                    ),
-                )
+                }.getOrNull()
             }
         }
-    }, confirmButton = {
-        Button({
-            val n = normal.toIntOrNull()
-            val d = discount.toIntOrNull()
-            val s = stock.toIntOrNull()
-            if (name.isNotBlank() &&
-                n != null &&
-                d != null &&
-                s != null &&
-                d < n
+
+    Dialog(
+        onDismissRequest = cancel,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        HabisinScreen(
+            title = stringResource(if (product.id == 0L) R.string.product_title_add else R.string.product_title_edit),
+            onBack = cancel,
+            bottomBar = {
+                HabisinBottomBar {
+                    HabisinButton(
+                        text = stringResource(R.string.save),
+                        onClick = {
+                            showValidation = true
+                            val n = normalValue
+                            val d = discountValue
+                            val s = stockValue
+                            if (canSave && n != null && d != null && s != null) {
+                                save(
+                                    ProductRequest(
+                                        name,
+                                        desc,
+                                        n,
+                                        d,
+                                        s,
+                                        foodType,
+                                        consumeBy.ifBlank { null },
+                                        storage,
+                                    ),
+                                    selectedImage,
+                                )
+                            }
+                        },
+                        enabled = !loading,
+                    )
+                }
+            },
+        ) { pad ->
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(pad)
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        horizontal = dimensionResource(R.dimen.screen_padding),
+                        vertical = dimensionResource(R.dimen.section_gap),
+                    ),
+                verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_14)),
             ) {
-                save(ProductRequest(name, desc, n, d, s, foodType, consumeBy.ifBlank { null }, storage), selectedImage)
+                // Foto produk.
+                HabisinCard {
+                    val imageCorner = RoundedCornerShape(dimensionResource(R.dimen.radius_14))
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(dimensionResource(R.dimen.image_hero_height))
+                            .clip(imageCorner)
+                            .background(HabisinColor.GreenSoft, imageCorner)
+                            .border(dimensionResource(R.dimen.stroke_1), HabisinColor.Border, imageCorner)
+                            .clickable { picker.launch("image/*") },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (bitmap != null) {
+                            Image(
+                                bitmap,
+                                stringResource(R.string.product_image),
+                                Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
+                            )
+                        } else {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_6)),
+                            ) {
+                                HabisinIcon(
+                                    HabisinIconKind.Image,
+                                    size = dimensionResource(R.dimen.icon_30),
+                                    color = HabisinColor.Mint,
+                                )
+                                Text(
+                                    stringResource(R.string.choose_image),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = HabisinColor.Green,
+                                )
+                            }
+                        }
+                    }
+                    if (bitmap != null) {
+                        HabisinButton(
+                            text = stringResource(R.string.choose_image),
+                            onClick = { picker.launch("image/*") },
+                            outlined = true,
+                            height = dimensionResource(R.dimen.button_height_small),
+                        )
+                    }
+                    imageError?.let { error ->
+                        InfoBanner(
+                            text = error.asString(),
+                            tone = InfoBannerTone.Danger,
+                            icon = HabisinIconKind.Help,
+                        )
+                    }
+                }
+
+                // Informasi dasar produk.
+                HabisinCard {
+                    Text(
+                        stringResource(R.string.seller_section_info),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = HabisinColor.Ink,
+                    )
+                    HabisinTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = stringResource(R.string.name),
+                        enabled = !loading,
+                        errorText = productValidation.error(ValidationField.NAME)?.asString().takeIf { showValidation },
+                    )
+                    HabisinTextField(
+                        value = foodType,
+                        onValueChange = { foodType = it },
+                        label = stringResource(R.string.food_type),
+                        enabled = !loading,
+                        errorText = productValidation.error(ValidationField.FOOD_TYPE)?.asString().takeIf { showValidation },
+                    )
+                    HabisinTextField(
+                        value = desc,
+                        onValueChange = { desc = it },
+                        label = stringResource(R.string.description),
+                        singleLine = false,
+                        minLines = 3,
+                        imeAction = ImeAction.Default,
+                        enabled = !loading,
+                        errorText = productValidation.error(ValidationField.DESCRIPTION)?.asString().takeIf { showValidation },
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        HabisinTextAction(
+                            text = stringResource(R.string.ai_description),
+                            onClick = { vm.suggestDescription(name, foodType) },
+                            enabled = validation.productDescription(name, foodType).isValid && !loading,
+                        )
+                    }
+                }
+
+                // Harga & stok.
+                HabisinCard {
+                    Text(
+                        stringResource(R.string.seller_section_price_stock),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = HabisinColor.Ink,
+                    )
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_10)),
+                    ) {
+                        HabisinTextField(
+                            value = normal,
+                            onValueChange = { normal = it.filter(Char::isDigit) },
+                            label = stringResource(R.string.normal_price),
+                            keyboardType = KeyboardType.Number,
+                            enabled = !loading,
+                            errorText = productValidation.error(ValidationField.NORMAL_PRICE)?.asString().takeIf { showValidation },
+                            modifier = Modifier.weight(1f),
+                        )
+                        HabisinTextField(
+                            value = discount,
+                            onValueChange = { discount = it.filter(Char::isDigit) },
+                            label = stringResource(R.string.discount_price),
+                            keyboardType = KeyboardType.Number,
+                            enabled = !loading,
+                            errorText = productValidation.error(ValidationField.DISCOUNT_PRICE)?.asString().takeIf { showValidation },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    HabisinTextField(
+                        value = stock,
+                        onValueChange = { stock = it.filter(Char::isDigit) },
+                        label = stringResource(R.string.stock),
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done,
+                        enabled = !loading,
+                        errorText = productValidation.error(ValidationField.STOCK)?.asString().takeIf { showValidation },
+                    )
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        aiPrice?.let { price ->
+                            HabisinTextAction(
+                                text = stringResource(R.string.use_ai_price, price),
+                                onClick = { discount = price.toString() },
+                            )
+                        }
+                        HabisinTextAction(
+                            text = stringResource(R.string.ai_price),
+                            onClick = { normalValue?.let { vm.suggestPrice(name, it, consumeBy.ifBlank { null }) } },
+                            enabled =
+                                normalValue?.let { value ->
+                                    validation.priceSuggestion(name, value, consumeBy.ifBlank { null }).isValid
+                                } == true && !loading,
+                        )
+                    }
+                }
+
+                // Penyimpanan & batas konsumsi.
+                HabisinCard {
+                    Text(
+                        stringResource(R.string.seller_section_storage_expiry),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = HabisinColor.Ink,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_8))) {
+                        HabisinChip(
+                            label = stringResource(R.string.storage_room),
+                            selected = storage != "dingin",
+                            onClick = { storage = "suhu_ruang" },
+                        )
+                        HabisinChip(
+                            label = stringResource(R.string.storage_cold),
+                            selected = storage == "dingin",
+                            onClick = { storage = "dingin" },
+                        )
+                    }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_10)),
+                    ) {
+                        ExposedDropdownMenuBox(
+                            expanded = dateExpanded,
+                            onExpandedChange = { dateExpanded = !dateExpanded },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            OutlinedTextField(
+                                value = selectedDate,
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text(stringResource(R.string.expiry_picker_label)) },
+                                placeholder = { Text(stringResource(R.string.expiry_placeholder)) },
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(dateExpanded) },
+                                shape = RoundedCornerShape(dimensionResource(R.dimen.radius_16)),
+                                colors =
+                                    OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = HabisinColor.Green,
+                                        unfocusedBorderColor = HabisinColor.Border,
+                                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                                    ),
+                                modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+                            )
+                            ExposedDropdownMenu(
+                                expanded = dateExpanded,
+                                onDismissRequest = { dateExpanded = false },
+                            ) {
+                                dates.forEach { date ->
+                                    DropdownMenuItem(
+                                        text = { Text(date) },
+                                        onClick = {
+                                            selectedDate = date
+                                            dateExpanded = false
+                                            updateConsumeBy()
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                        ExposedDropdownMenuBox(
+                            expanded = timeExpanded,
+                            onExpandedChange = { timeExpanded = !timeExpanded },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            OutlinedTextField(
+                                value = selectedTime,
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text(stringResource(R.string.pick_time)) },
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(timeExpanded) },
+                                shape = RoundedCornerShape(dimensionResource(R.dimen.radius_16)),
+                                colors =
+                                    OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = HabisinColor.Green,
+                                        unfocusedBorderColor = HabisinColor.Border,
+                                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                                    ),
+                                modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+                            )
+                            ExposedDropdownMenu(
+                                expanded = timeExpanded,
+                                onDismissRequest = { timeExpanded = false },
+                            ) {
+                                times.forEach { time ->
+                                    DropdownMenuItem(
+                                        text = { Text(time) },
+                                        onClick = {
+                                            selectedTime = time
+                                            timeExpanded = false
+                                            updateConsumeBy()
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (selectedDate.isNotBlank()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            HabisinTextAction(
+                                text = stringResource(R.string.clear_date),
+                                onClick = {
+                                    selectedDate = ""
+                                    consumeBy = ""
+                                },
+                                tone = TextActionTone.Neutral,
+                            )
+                        }
+                    }
+                }
+
+                if (showValidation && formError != null) {
+                    InfoBanner(
+                        text = formError.asString(),
+                        tone = InfoBannerTone.Danger,
+                        icon = HabisinIconKind.Help,
+                    )
+                }
             }
-        }) { Text(stringResource(R.string.save)) }
-    }, dismissButton = { TextButton(cancel) { Text(stringResource(R.string.cancel)) } })
+        }
+    }
 }
-
-// Habisin: feat(sellerscreen): add state handling
-
-// Habisin: feat(sellerscreen): add screen integration
-
-// Habisin: feat(sellerscreen): refine error handling
-
-// Habisin: feat(sellerscreen): refine loading state
-
-// Habisin: feat(sellerscreen): complete feature wiring
