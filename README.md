@@ -9,9 +9,9 @@ Aplikasi Android (Jetpack Compose) + REST API FastAPI + MySQL 8.0 untuk menjual 
 | Program studi | Teknologi Informasi, Universitas Muhammadiyah Yogyakarta |
 | Mata kuliah | Pengembangan Aplikasi Mobile 2026 |
 | Dokumen acuan | `SRS_HABISIN_20240140003.pdf` (SRS-HABISIN-20240140003-v1.0, 22 November 2026) |
-| Repositori mobile | `MUHAMADRAFLIPRATAMA/0003-Habisin` |
+| Repositori mobile | `MUHAMADRAFLIPRATAMA/0003_Habisin` |
 | Repositori API | `MUHAMADRAFLIPRATAMA/0003_API_Habisin` |
-| URL publik backend | `https://habisin.raflipratama.my.id` |
+| URL publik backend | `https://api.habisin.my.id` |
 
 README ini disusun mengikuti struktur SRS: setiap bab merujuk nomor bab SRS yang dijawabnya, sehingga kesesuaian implementasi dapat diperiksa butir per butir.
 
@@ -92,7 +92,7 @@ Habisin/
 │   │   ├── theme/       # Color, Type, Theme
 │   │   └── util/        # Format, ImageCache, UiText
 │   └── viewmodel/       # 10 ViewModel
-├── app/src/main/res/values/    # dimens.xml (94 token), strings.xml (334 string), colors.xml
+├── app/src/main/res/values/    # dimens.xml (94 token), strings.xml (376 string), colors.xml
 └── (backend & web ada di repositori terpisah `0003_API_Habisin`)
 ```
 
@@ -243,7 +243,18 @@ Kolom "Dipenuhi oleh" menunjuk berkas atau endpoint yang mengimplementasikan keb
 
 ## 8. Kontrak API
 
-53 endpoint pada 8 router. Dokumentasi interaktif: `https://habisin.raflipratama.my.id/docs`.
+58 endpoint (termasuk `/health`) pada 8 router. Dokumentasi interaktif: `https://api.habisin.my.id/docs`.
+
+**Ringkasan status CRUDS (berdasarkan `https://api.habisin.my.id/openapi.json`):**
+
+| Entitas | C | R | U | D | S | Catatan |
+|---|---|---|---|---|---|---|
+| Produk | `POST /produk` | `GET /produk`, `/{id}`, `/penjual` | `PUT /produk/{id}` | `DELETE /produk/{id}` | `?q=&jenis_makanan=&sort=` | CRUDS penuh |
+| Keranjang | `POST /keranjang` | `GET /keranjang` | `PUT /keranjang/{id}` | `DELETE /keranjang/{id}` | `?q=` | CRUDS penuh |
+| Favorit | `POST /favorit/{product_id}` | `GET /favorit` | `PUT /favorit/{id}` | `DELETE /favorit/{id}` | `?q=` | CRUDS penuh |
+| Ulasan | `POST /ulasan/{order_id}` | `GET /ulasan`, `/saya` | `PUT /ulasan/{id}` | `DELETE /ulasan/{id}` | `?q=&rating=&product_id=` | CRUDS penuh |
+| Pesanan | `POST /pesanan` | `GET /pesanan/saya`, `/semua` | `PUT /pesanan/{id}`, `PATCH /{id}/status` | `POST /pesanan/{id}/batal` | `?q=&status=` | Soft-delete (SRS 3.7 REQ-4) |
+| Struk | `POST /struk` | `GET /struk`, `/{id}` | — | `DELETE /struk/{id}` | `?q=` | CRDS (tanpa Update) |
 
 | Router | Endpoint utama |
 |---|---|
@@ -303,7 +314,7 @@ Penyebab umum QR tidak dapat dibuka:
 | Sudut | 16–22 dp |
 | Tipografi | Poppins |
 
-Aturan tanpa hardcode yang dipatuhi: seluruh teks ada di `res/values/strings.xml`, seluruh ukuran di `res/values/dimens.xml` (94 token), warna hanya di `ui/theme/Color.kt`, tipografi hanya di `ui/theme/Type.kt`. Audit saat ini: 0 literal `.dp`, 0 `Text("…")`, 0 `Color(0x…)` di luar tema, 0 `fontSize` manual.
+Aturan tanpa hardcode yang dipatuhi: seluruh teks ada di `res/values/strings.xml` (376 string), seluruh ukuran di `res/values/dimens.xml` (94 token), warna hanya di `ui/theme/Color.kt`, tipografi hanya di `ui/theme/Type.kt`, dan alamat API dibaca dari `BuildConfig.API_BASE_URL` (`https://api.habisin.my.id/` pada release; cleartext HTTP hanya diizinkan pada `src/debug/AndroidManifest.xml`). Audit saat ini: 0 literal `.dp`, 0 `.sp` di luar tema, 0 `Text("…")`, 0 `Color(0x…)` di luar tema, 0 `fontSize` manual, dan 0 URL backend hardcoded di kode Kotlin.
 
 Layar: Login, Daftar, Beranda, Detail Produk, Keranjang, Dialog QR, Pesanan, Ulasan Saya, Struk Tersimpan, Favorit, Toko, Detail Toko, Profil, Dashboard Penjual, Habisin AI.
 
@@ -425,7 +436,7 @@ Sisa pekerjaan di-commit bertahap satu kelompok per commit (bukan sekaligus), ag
 | `./gradlew :app:compileDebugKotlin` | BUILD SUCCESSFUL |
 | `./gradlew :app:installDebug` | terpasang di emulator, tanpa `FATAL EXCEPTION` |
 | Audit hardcode | 0 literal `.dp`, 0 `Text("…")`, 0 `Color(0x…)` di luar tema |
-| Sumber teks & ukuran | `strings.xml` 334 string, `dimens.xml` 94 token |
+| Sumber teks & ukuran | `strings.xml` 376 string, `dimens.xml` 94 token |
 | Alur pembayaran QR | kode acak 60 detik, auto-terbit ulang saat kedaluwarsa, halaman bayar 200 lewat domain |
 | Rahasia di repositori | tidak ada `.env`, `.venv`, data MySQL, kredensial tunnel |
 
@@ -470,6 +481,21 @@ Progress didokumentasikan dari riwayat commit git pada repositori ini.
 - [x] Layar keranjang: impor, state, snackbar, dan hitung mundur QR (`0d28bfe`, `620bd2a`, `05115e4`)
 - [x] Scaffold, top bar, daftar item, dan kartu AI keranjang (`9591c55`, `5356e4d`, `adc7497`)
 - [x] Ringkasan total, dialog QR, dan jawaban AI keranjang (`80daf93`, `9c95e14`, `874c253`, `78e7cd8`)
+
+#### Minggu 3 (29 November 2026)
+
+- [x] Penyempurnaan layar, ViewModel, dan integrasi API (30 commit pada 29 November 2026)
+
+#### Minggu 4 (8 - 11 Desember 2026)
+
+- [x] Integrasi kontrak API, state handling, penanganan galat, dan loading state pada modul autentikasi, produk, keranjang, pesanan, sosial, ulasan, favorit, dan penjual (120 commit pada 8–11 Desember 2026)
+
+#### Minggu 5 (31 Desember 2026)
+
+- [x] Audit kepatuhan pedoman PAM 2026 dan verifikasi endpoint `https://api.habisin.my.id/openapi.json`
+- [x] Pengalihan default `BuildConfig.API_BASE_URL` ke HTTPS (`https://api.habisin.my.id/`) dan pembatasan `usesCleartextTraffic="true"` khusus build `debug`
+- [x] Sinkronisasi kontrak `OrderApi.kt` (`PUT /pesanan/{id}` dan filter `status` pada `GET /pesanan/saya`)
+- [x] Pembaruan README (nama repo `0003_Habisin`, ringkasan CRUDS, jumlah string resource, dan progress mingguan)
 
 ## 16. Lisensi dan Atribusi
 
