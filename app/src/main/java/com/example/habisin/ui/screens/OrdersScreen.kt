@@ -49,6 +49,7 @@ import com.example.habisin.data.storage.LocalFileStore
 import com.example.habisin.navigation.Routes
 import com.example.habisin.ui.components.EmptyState
 import com.example.habisin.ui.components.HabisinBottomNav
+import com.example.habisin.ui.components.navigateTab
 import com.example.habisin.ui.components.HabisinButton
 import com.example.habisin.ui.components.HabisinCard
 import com.example.habisin.ui.components.HabisinChipRow
@@ -212,7 +213,7 @@ fun OrdersScreen(
         bottomBar = {
             HabisinBottomNav(
                 current = Routes.ORDERS,
-                onSelect = { route -> if (route != Routes.ORDERS) nav.navigate(route) },
+                onSelect = { route -> nav.navigateTab(route) },
             )
         },
     ) { pad ->

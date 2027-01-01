@@ -51,6 +51,7 @@ import com.example.habisin.ui.util.asString
 import com.example.habisin.navigation.Routes
 import com.example.habisin.ui.components.EmptyState
 import com.example.habisin.ui.components.HabisinBottomNav
+import com.example.habisin.ui.components.navigateTab
 import com.example.habisin.ui.components.HabisinButton
 import com.example.habisin.ui.components.HabisinChipRow
 import com.example.habisin.ui.components.HabisinIcon
@@ -106,24 +107,30 @@ fun HomeScreen(
 
     val cartMessageText = cartMessage?.asString()
     LaunchedEffect(cartMessageText) {
-        cartMessageText?.let {
-            snackbar.showSnackbar(it)
+        if (cartMessageText != null) {
             cartViewModel.clearMessage()
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(cartMessageText, duration = androidx.compose.material3.SnackbarDuration.Short)
         }
     }
     val orderMessageText = orderMessage?.asString()
     LaunchedEffect(orderMessageText) {
-        orderMessageText?.let {
-            snackbar.showSnackbar(it)
+        if (orderMessageText != null) {
             orderViewModel.clearMessage()
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(orderMessageText, duration = androidx.compose.material3.SnackbarDuration.Short)
         }
     }
     val socialMessageText = socialMessage?.asString()
     LaunchedEffect(socialMessageText) {
-        socialMessageText?.let {
-            snackbar.showSnackbar(it)
+        if (socialMessageText != null) {
             socialViewModel.clearMessage()
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(socialMessageText, duration = androidx.compose.material3.SnackbarDuration.Short)
         }
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { snackbar.currentSnackbarData?.dismiss() }
     }
 
     var selectedCategory by remember { mutableIntStateOf(0) }
@@ -144,9 +151,7 @@ fun HomeScreen(
         containerColor = HabisinColor.Cream,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            HabisinBottomNav(current = Routes.HOME, onSelect = { route ->
-                if (route != Routes.HOME) nav.navigate(route)
-            })
+            HabisinBottomNav(current = Routes.HOME, onSelect = { route -> nav.navigateTab(route) })
         },
     ) { pad ->
         LazyVerticalGrid(

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import com.example.habisin.data.api.FavoriteResponse
 import com.example.habisin.navigation.Routes
 import com.example.habisin.ui.components.EmptyState
 import com.example.habisin.ui.components.HabisinBottomNav
+import com.example.habisin.ui.components.navigateTab
 import com.example.habisin.ui.components.HabisinCard
 import com.example.habisin.ui.components.HabisinDialog
 import com.example.habisin.ui.components.HabisinIconKind
@@ -67,23 +69,29 @@ fun FavoritesScreen(
     val messageText = message?.asString()
     LaunchedEffect(messageText) {
         if (messageText != null) {
-            snackbar.showSnackbar(messageText)
             vm.clearMessage()
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(messageText, duration = SnackbarDuration.Short)
         }
     }
     val orderMessageText = orderMessage?.asString()
     LaunchedEffect(orderMessageText) {
-        orderMessageText?.let {
-            snackbar.showSnackbar(it)
+        if (orderMessageText != null) {
             orderVm.clearMessage()
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(orderMessageText, duration = SnackbarDuration.Short)
         }
     }
     val cartMessageText = cartMessage?.asString()
     LaunchedEffect(cartMessageText) {
-        cartMessageText?.let {
-            snackbar.showSnackbar(it)
+        if (cartMessageText != null) {
             cartVm.clearMessage()
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(cartMessageText, duration = SnackbarDuration.Short)
         }
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { snackbar.currentSnackbarData?.dismiss() }
     }
 
     HabisinScreen(
@@ -92,7 +100,7 @@ fun FavoritesScreen(
         bottomBar = {
             HabisinBottomNav(
                 current = Routes.FAVORITES,
-                onSelect = { route -> if (route != Routes.FAVORITES) nav.navigate(route) },
+                onSelect = { route -> nav.navigateTab(route) },
             )
         },
     ) { pad ->

@@ -52,6 +52,7 @@ import com.example.habisin.data.session.SessionStore
 import com.example.habisin.data.storage.LocalFileStore
 import com.example.habisin.navigation.Routes
 import com.example.habisin.ui.components.HabisinBottomNav
+import com.example.habisin.ui.components.navigateTab
 import com.example.habisin.ui.components.HabisinCard
 import com.example.habisin.ui.components.HabisinIcon
 import com.example.habisin.ui.components.HabisinIconKind
@@ -201,7 +202,7 @@ fun ProfileScreen(nav: NavHostController) {
         bottomBar = {
             HabisinBottomNav(
                 current = Routes.PROFILE,
-                onSelect = { route -> if (route != Routes.PROFILE) nav.navigate(route) },
+                onSelect = { route -> nav.navigateTab(route) },
             )
         },
     ) { pad ->

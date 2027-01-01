@@ -68,6 +68,8 @@
     <dimen name="bottom_bar_padding">14dp</dimen>
     <dimen name="bottom_nav_pill_width">56dp</dimen>
     <dimen name="bottom_nav_pill_height">32dp</dimen>
+    <dimen name="floating_nav_height">64dp</dimen>
+    <dimen name="floating_nav_elevation">8dp</dimen>
     <dimen name="chip_height">40dp</dimen>
     <dimen name="divider_height">36dp</dimen>
     <dimen name="qty_stepper_height">54dp</dimen>

@@ -1,5 +1,6 @@
 package com.example.habisin.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,8 +28,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import com.example.habisin.R
 import com.example.habisin.navigation.Routes
 import com.example.habisin.ui.theme.HabisinColor
@@ -119,6 +125,20 @@ fun HabisinTopBar(
     }
 }
 
+/**
+ * Berpindah tab pada navigasi bawah tanpa menumpuk back stack.
+ */
+fun NavHostController.navigateTab(route: String) {
+    if (currentDestination?.route == route) return
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) {
+            saveState = true
+        }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
 @Composable
 fun HabisinBottomNav(
     current: String,
@@ -132,49 +152,70 @@ fun HabisinBottomNav(
         Triple(Routes.ORDERS, R.string.orders_nav, HabisinIconKind.Receipt),
         Triple(Routes.PROFILE, R.string.profile, HabisinIconKind.User),
     )
-    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
-        Box(Modifier.fillMaxWidth().height(dimensionResource(R.dimen.stroke_1)).background(HabisinColor.Border))
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(top = dimensionResource(R.dimen.bottom_nav_padding_top), bottom = dimensionResource(R.dimen.bottom_nav_padding_bottom)),
+    val capsuleShape = RoundedCornerShape(dimensionResource(R.dimen.radius_pill))
+    val activePillShape = RoundedCornerShape(dimensionResource(R.dimen.radius_pill))
+
+    Box(
+        modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(
+                horizontal = dimensionResource(R.dimen.screen_padding),
+                vertical = dimensionResource(R.dimen.space_12),
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(dimensionResource(R.dimen.floating_nav_height)),
+            shape = capsuleShape,
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = dimensionResource(R.dimen.floating_nav_elevation),
+            border = BorderStroke(
+                width = dimensionResource(R.dimen.stroke_1),
+                color = MaterialTheme.colorScheme.outline,
+            ),
         ) {
-            items.forEach { (route, label, icon) ->
-                val active = route == current
-                val tint = if (active) HabisinColor.Green else HabisinColor.Faint
-                val pillShape = RoundedCornerShape(dimensionResource(R.dimen.radius_pill))
-                Column(
+            Row(
+                modifier =
                     Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(dimensionResource(R.dimen.radius_12)))
-                        .clickable { onSelect(route) }
-                        .padding(vertical = dimensionResource(R.dimen.space_2)),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_4)),
-                ) {
+                        .fillMaxWidth()
+                        .padding(horizontal = dimensionResource(R.dimen.space_8)),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                items.forEach { (route, label, icon) ->
+                    val active = route == current
+                    val tint =
+                        if (active) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
                     Box(
-                        Modifier
-                            .size(
-                                width = dimensionResource(R.dimen.bottom_nav_pill_width),
-                                height = dimensionResource(R.dimen.bottom_nav_pill_height),
-                            )
-                            .background(if (active) HabisinColor.GreenSoft else Color.Transparent, pillShape),
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .padding(vertical = dimensionResource(R.dimen.space_8))
+                                .clip(activePillShape)
+                                .background(
+                                    if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                                    activePillShape,
+                                )
+                                .clickable(role = Role.Tab) { onSelect(route) },
                         contentAlignment = Alignment.Center,
                     ) {
                         HabisinIcon(
-                            icon,
-                            size = dimensionResource(R.dimen.icon_22),
+                            kind = icon,
+                            size = dimensionResource(R.dimen.icon_24),
                             color = tint,
                             filled = false,
+                            contentDescription = stringResource(label),
                         )
                     }
-                    Text(
-                        stringResource(label),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = tint,
-                        textAlign = TextAlign.Center,
-                    )
                 }
             }
         }
