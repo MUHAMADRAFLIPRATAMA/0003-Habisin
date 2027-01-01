@@ -13,6 +13,9 @@ data class RegisterRequest(
     val email: String,
     val password: String,
     val peran: String,
+    val alamat: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
 )
 
 data class TokenResponse(

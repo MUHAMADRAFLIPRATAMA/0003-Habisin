@@ -16,6 +16,16 @@ data class AiChatMessage(
     val fromUser: Boolean,
 )
 
+/** Membersihkan simbol markdown (`**`, `*`, `#`, `` ` ``, dsb.) agar jawaban AI terasa natural. */
+fun cleanAiText(raw: String): String =
+    raw
+        .replace(Regex("\\*\\*|__|~~|`"), "")
+        .replace(Regex("(?m)^\\s*#{1,6}\\s+"), "")
+        .replace(Regex("(?m)^\\s*[-*•]\\s+"), "")
+        .replace(Regex("(?m)\\*"), "")
+        .replace(Regex("\\n{3,}"), "\n\n")
+        .trim()
+
 class AiViewModel(application: Application) : AndroidViewModel(application) {
     private val validation = Validation(application.resources)
     private val _messages = MutableStateFlow<List<AiChatMessage>>(emptyList())
@@ -65,8 +75,9 @@ class AiViewModel(application: Application) : AndroidViewModel(application) {
                     .ChatRequest(requestText),
             )
         }.onSuccess { response ->
-            _messages.value = _messages.value + AiChatMessage(response.jawaban, false)
-            _chatAnswer.value = response.jawaban
+            val cleaned = cleanAiText(response.jawaban)
+            _messages.value = _messages.value + AiChatMessage(cleaned, false)
+            _chatAnswer.value = cleaned
             _chatProducts.value =
                 if (productContext.isNullOrBlank()) {
                     response.produk
@@ -100,7 +111,7 @@ class AiViewModel(application: Application) : AndroidViewModel(application) {
                 com.example.habisin.data.api
                     .AskProductRequest(productId, question),
             )
-        }.onSuccess { _answer.value = it.jawaban + "\n\n" + it.catatan }
+        }.onSuccess { _answer.value = cleanAiText(it.jawaban + "\n\n" + it.catatan) }
             .onFailure { _error.value = UiText.Res(R.string.msg_ai_unavailable) }
         _loading.value = false
     }
@@ -138,14 +149,14 @@ class AiViewModel(application: Application) : AndroidViewModel(application) {
             _loading.value = true
             runCatching {
                 ApiClient.aiApi.myImpact()
-            }.onSuccess { _result.value = it.ringkasan }.onFailure { _error.value = UiText.Res(R.string.msg_ai_unavailable) }
+            }.onSuccess { _result.value = cleanAiText(it.ringkasan) }.onFailure { _error.value = UiText.Res(R.string.msg_ai_unavailable) }
             _loading.value = false
         }
 
     fun summary() =
         viewModelScope.launch {
             _loading.value = true
-            runCatching { ApiClient.aiApi.salesSummary() }.onSuccess { _result.value = it.ringkasan }.onFailure {
+            runCatching { ApiClient.aiApi.salesSummary() }.onSuccess { _result.value = cleanAiText(it.ringkasan) }.onFailure {
                 _error.value =
                     UiText.Res(R.string.msg_ai_unavailable)
             }

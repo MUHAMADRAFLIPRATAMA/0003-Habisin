@@ -56,7 +56,7 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
             _aiLoading.value = true
             runCatching { ApiClient.aiApi.askCart(CartQuestionRequest(isi)) }
                 .onSuccess { jawab ->
-                    _aiAnswer.value = jawab.jawaban
+                    _aiAnswer.value = cleanAiText(jawab.jawaban)
                     jawab.ringkasan?.let { ringkas ->
                         _aiInsight.value =
                             CartInsightResponse(

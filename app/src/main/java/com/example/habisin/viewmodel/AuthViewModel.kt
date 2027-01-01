@@ -48,6 +48,9 @@ class AuthViewModel(
         confirmPassword: String,
         seller: Boolean,
         agreed: Boolean,
+        sellerAddress: String? = null,
+        sellerLat: Double? = null,
+        sellerLng: Double? = null,
         onSuccess: () -> Unit,
     ) {
         val validationResult = validation.register(name, email, password, confirmPassword, agreed)
@@ -56,7 +59,7 @@ class AuthViewModel(
             return
         }
         request {
-            ApiClient.authApi.register(RegisterRequest(name.trim(), email.trim(), password, if (seller) "penjual" else "pembeli"))
+            ApiClient.authApi.register(RegisterRequest(name.trim(), email.trim(), password, if (seller) "penjual" else "pembeli", if (seller) sellerAddress?.takeIf { it.isNotBlank() } else null, if (seller) sellerLat else null, if (seller) sellerLng else null))
             session.clear()
             onSuccess()
         }

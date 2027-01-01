@@ -14,6 +14,9 @@ data class Product(
     @SerializedName("cara_penyimpanan") val storage: String = "suhu_ruang",
     @SerializedName("gambar_url") val imageUrl: String? = null,
     @SerializedName("penjual_nama") val sellerName: String? = null,
+    @SerializedName("penjual_alamat") val sellerAddress: String? = null,
+    @SerializedName("penjual_lat") val sellerLat: Double? = null,
+    @SerializedName("penjual_lng") val sellerLng: Double? = null,
 ) {
     val shop: String get() = sellerName.orEmpty()
 }

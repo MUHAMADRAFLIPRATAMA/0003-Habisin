@@ -21,19 +21,45 @@ class NetworkProductRepository(
     ): Result<List<Product>> =
         runCatching {
             val keyword = query.trim()
-            if (keyword.isEmpty()) {
-                return@runCatching api.getProducts("", foodType, sort)
+            val typeFilter = foodType?.trim().orEmpty()
+            if (keyword.isEmpty() && typeFilter.isEmpty()) {
+                return@runCatching api.getProducts("", null, sort)
             }
-            // Endpoint backend `GET /produk?q=` saat ini hanya mencocokkan nama produk,
-            // belum mencocokkan `penjual_nama` (nama toko). Karena itu kita saring hasil
-            // katalog agar pencarian nama toko, nama produk, dan deskripsi tetap keluar.
-            val catalog = api.getProducts("", foodType, sort)
+            // Endpoint backend `GET /produk` mencocokkan nama produk & kategori secara ketat
+            // (mis. produk "Nasi Goreng" tersimpan sebagai "Makanan Berat", sementara chip UI
+            // mengirim "makanan siap saji"). Saring di sisi klien agar nama toko, nama produk,
+            // deskripsi, dan padanan kategori tetap keluar.
+            val catalog = api.getProducts("", null, sort)
             catalog.filter { product ->
-                product.name.contains(keyword, ignoreCase = true) ||
-                    product.shop.contains(keyword, ignoreCase = true) ||
-                    product.description.contains(keyword, ignoreCase = true)
+                val matchesQuery =
+                    keyword.isEmpty() ||
+                        product.name.contains(keyword, ignoreCase = true) ||
+                        product.shop.contains(keyword, ignoreCase = true) ||
+                        product.description.contains(keyword, ignoreCase = true) ||
+                        product.foodType.contains(keyword, ignoreCase = true)
+                val matchesType =
+                    typeFilter.isEmpty() || matchesFoodCategory(product.foodType, typeFilter)
+                matchesQuery && matchesType
             }
         }
+
+    private fun matchesFoodCategory(
+        actual: String,
+        filter: String,
+    ): Boolean {
+        val value = actual.lowercase()
+        val key = filter.lowercase()
+        if (value.contains(key)) return true
+        return when (key) {
+            "makanan siap saji" ->
+                listOf("siap saji", "makanan berat", "makan", "nasi", "lauk", "berat").any { value.contains(it) }
+            "roti" ->
+                listOf("roti", "kue", "bakery", "pastry", "snack", "camilan").any { value.contains(it) }
+            "minuman" ->
+                listOf("minum", "drink", "kopi", "teh", "jus").any { value.contains(it) }
+            else -> false
+        }
+    }
 }
 
 // Habisin: feat(productrepository): add state handling

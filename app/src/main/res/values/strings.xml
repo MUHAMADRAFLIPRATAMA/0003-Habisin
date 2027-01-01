@@ -3,6 +3,15 @@
     <string name="tagline">Selamatkan makanan, hemat pengeluaran</string>
     <string name="home_tagline">Makanan surplus, harga lebih bersahabat</string>
     <string name="home_location">Lokasi pengantaran</string>
+    <string name="location_loading">Mencari lokasi…</string>
+    <string name="location_permission_denied">Izin lokasi belum diberikan.</string>
+    <string name="location_unavailable">Lokasi belum tersedia, aktifkan GPS lalu coba lagi.</string>
+    <string name="location_updated">Lokasi diperbarui: %1$s</string>
+    <string name="location_tap_hint">Ketuk untuk perbarui lokasi</string>
+    <string name="seller_location_label">LOKASI TOKO</string>
+    <string name="seller_location_empty">Belum diatur. Ketuk tombol di bawah untuk mengambil lokasi otomatis.</string>
+    <string name="use_my_location">Gunakan lokasi saya</string>
+    <string name="seller_location_hint">Dipakai untuk menampilkan alamat toko dan jarak ke pembeli.</string>
     <string name="location_default">Lokasi Anda</string>
     <string name="promo_title">Selamatkan makanan hari ini</string>
     <string name="promo_subtitle">Harga hemat, dampak hebat</string>

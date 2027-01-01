@@ -2,7 +2,15 @@
 
 package com.example.habisin.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.core.content.ContextCompat
+import com.example.habisin.data.session.LocationStore
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -88,6 +96,39 @@ fun HomeScreen(
     val favorites by socialViewModel.favorites.collectAsState()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val locationStore = remember { LocationStore(context) }
+    var locationLabel by remember { mutableStateOf(locationStore.savedArea()) }
+    var locating by remember { mutableStateOf(false) }
+    val locationDeniedText = stringResource(R.string.location_permission_denied)
+    val locationUnavailableText = stringResource(R.string.location_unavailable)
+    val locationTapHint = stringResource(R.string.location_tap_hint)
+    fun loadCurrentLocation() {
+        scope.launch {
+            locating = true
+            val area = try { locationStore.fetchCurrentArea(context) } finally { locating = false }
+            if (area != null) {
+                locationStore.saveArea(area)
+                locationLabel = area
+                snackbar.currentSnackbarData?.dismiss()
+                snackbar.showSnackbar(context.getString(R.string.location_updated, area), duration = androidx.compose.material3.SnackbarDuration.Short)
+            } else {
+                snackbar.currentSnackbarData?.dismiss()
+                snackbar.showSnackbar(locationUnavailableText, duration = androidx.compose.material3.SnackbarDuration.Short)
+            }
+        }
+    }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        val granted = result[Manifest.permission.ACCESS_COARSE_LOCATION] == true || result[Manifest.permission.ACCESS_FINE_LOCATION] == true
+        if (granted) {
+            loadCurrentLocation()
+        } else {
+            scope.launch {
+                snackbar.currentSnackbarData?.dismiss()
+                snackbar.showSnackbar(locationDeniedText, duration = androidx.compose.material3.SnackbarDuration.Short)
+            }
+        }
+    }
 
     var profileName by remember { mutableStateOf(context.getSharedPreferences("profile", 0).getString("photo_file", null)) }
     var profileBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
@@ -197,10 +238,29 @@ fun HomeScreen(
                 }
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_6))) {
-                    HabisinIcon(HabisinIconKind.Pin, size = dimensionResource(R.dimen.icon_14), color = HabisinColor.Green)
+                Row(
+                    Modifier
+                        .clip(CircleShape)
+                        .clickable(enabled = !locating) {
+                            val hasCoarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                            val hasFine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                            if (hasCoarse || hasFine) {
+                                loadCurrentLocation()
+                            } else {
+                                locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+                            }
+                        }
+                        .padding(vertical = dimensionResource(R.dimen.space_4), horizontal = dimensionResource(R.dimen.space_2)),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_6)),
+                ) {
+                    HabisinIcon(HabisinIconKind.Pin, size = dimensionResource(R.dimen.icon_14), color = HabisinColor.Green, contentDescription = locationTapHint)
                     Text(
-                        stringResource(R.string.location_default),
+                        when {
+                            locating -> stringResource(R.string.location_loading)
+                            !locationLabel.isNullOrBlank() -> locationLabel.orEmpty()
+                            else -> stringResource(R.string.location_default)
+                        },
                         style = MaterialTheme.typography.labelLarge,
                         color = HabisinColor.Green,
                     )

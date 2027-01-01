@@ -43,10 +43,12 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.habisin.R
 import com.example.habisin.data.api.ApiClient
 import com.example.habisin.data.model.Product
+import com.example.habisin.data.session.LocationStore
 import com.example.habisin.data.session.ProductImageStore
 import com.example.habisin.ui.theme.HabisinColor
 import com.example.habisin.ui.util.ImageCache
 import com.example.habisin.ui.util.discountPercent
+import com.example.habisin.ui.util.formatJarak
 import com.example.habisin.ui.util.rupiah
 import com.example.habisin.ui.util.rememberValidation
 import kotlinx.coroutines.Dispatchers
@@ -71,6 +73,24 @@ fun ProductCard(
     var quantity by remember(product.id, validation) { mutableIntStateOf(validation.quantityMin) }
     var showDetails by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val buyerLocation = remember { LocationStore(context).savedLocation() }
+    val distanceKm =
+        remember(buyerLocation, product.sellerLat, product.sellerLng) {
+            if (buyerLocation != null && product.sellerLat != null && product.sellerLng != null) {
+                LocationStore.distanceKm(
+                    buyerLocation.latitude,
+                    buyerLocation.longitude,
+                    product.sellerLat,
+                    product.sellerLng,
+                )
+            } else {
+                null
+            }
+        }
+    val distanceLabel = distanceKm?.let { stringResource(R.string.store_distance, formatJarak(it)) }
+    val locationLine =
+        listOfNotNull(product.sellerAddress?.takeIf { it.isNotBlank() }, distanceLabel)
+            .joinToString(stringResource(R.string.list_separator))
     val imageStore = remember { ProductImageStore(context) }
     val localUri = remember(product.id) { imageStore.get(product.id) }
     val cacheKey = product.imageUrl ?: localUri ?: "produk-" + product.id
@@ -164,6 +184,26 @@ fun ProductCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (locationLine.isNotBlank()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_4)),
+                modifier = Modifier.padding(top = dimensionResource(R.dimen.space_2)),
+            ) {
+                HabisinIcon(
+                    HabisinIconKind.Pin,
+                    size = dimensionResource(R.dimen.icon_14),
+                    color = HabisinColor.Green,
+                )
+                Text(
+                    locationLine,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = HabisinColor.Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = dimensionResource(R.dimen.space_6))) {
             Text(rupiah(product.discountPrice), style = MaterialTheme.typography.titleMedium, color = HabisinColor.Green)
             if (percent > 0) {
@@ -236,6 +276,25 @@ fun ProductCard(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                            }
+                            if (locationLine.isNotBlank()) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_4)),
+                                ) {
+                                    HabisinIcon(
+                                        HabisinIconKind.Pin,
+                                        size = dimensionResource(R.dimen.icon_14),
+                                        color = HabisinColor.Green,
+                                    )
+                                    Text(
+                                        locationLine,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = HabisinColor.Green,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
                         val favShape = RoundedCornerShape(dimensionResource(R.dimen.radius_14))

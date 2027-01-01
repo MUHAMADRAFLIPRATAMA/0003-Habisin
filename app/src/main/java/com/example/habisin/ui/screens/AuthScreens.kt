@@ -1,5 +1,9 @@
 package com.example.habisin.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,11 +31,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -41,7 +48,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.example.habisin.R
+import com.example.habisin.data.session.LocationStore
+import com.example.habisin.data.session.SavedLocation
 import com.example.habisin.navigation.Routes
+import kotlinx.coroutines.launch
 import com.example.habisin.ui.components.HabisinButton
 import com.example.habisin.ui.components.HabisinCard
 import com.example.habisin.ui.components.HabisinCheckbox
@@ -274,8 +284,59 @@ fun RegisterScreen(
     var confirmPassword by remember { mutableStateOf("") }
     var seller by remember { mutableStateOf(false) }
     var agreed by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val locationStore = remember { LocationStore(context) }
+    var sellerLocation by remember { mutableStateOf<SavedLocation?>(locationStore.savedLocation()) }
+    var locating by remember { mutableStateOf(false) }
+    var locationError by remember { mutableStateOf<UiText?>(null) }
     val loading by auth.loading.collectAsState()
     val error by auth.error.collectAsState()
+
+    fun fetchSellerLocation() {
+        scope.launch {
+            locating = true
+            locationError = null
+            val result = try { locationStore.fetchCurrentLocation(context) } finally { locating = false }
+            if (result != null) {
+                locationStore.saveLocation(result)
+                sellerLocation = result
+            } else {
+                locationError = UiText.Res(R.string.location_unavailable)
+            }
+        }
+    }
+
+    val permissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { map ->
+            val granted =
+                map[Manifest.permission.ACCESS_COARSE_LOCATION] == true ||
+                    map[Manifest.permission.ACCESS_FINE_LOCATION] == true
+            if (granted) {
+                fetchSellerLocation()
+            } else {
+                locationError = UiText.Res(R.string.location_permission_denied)
+            }
+        }
+
+    val requestSellerLocation = {
+        val hasCoarse =
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        val hasFine =
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        if (hasCoarse || hasFine) {
+            fetchSellerLocation()
+        } else {
+            permissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                ),
+            )
+        }
+    }
 
     RegisterContent(
         name = name,
@@ -283,6 +344,9 @@ fun RegisterScreen(
         password = password,
         confirmPassword = confirmPassword,
         seller = seller,
+        sellerLocationArea = sellerLocation?.area,
+        locating = locating,
+        locationError = locationError,
         agreed = agreed,
         loading = loading,
         error = error,
@@ -290,10 +354,26 @@ fun RegisterScreen(
         onEmailChange = { email = it },
         onPasswordChange = { password = it },
         onConfirmChange = { confirmPassword = it },
-        onRoleChange = { seller = it },
+        onRoleChange = { isSeller ->
+            seller = isSeller
+            if (isSeller && sellerLocation == null && !locating) {
+                requestSellerLocation()
+            }
+        },
+        onPickLocation = requestSellerLocation,
         onAgreedChange = { agreed = it },
         onRegister = {
-            auth.register(name, email, password, confirmPassword, seller, agreed) {
+            auth.register(
+                name = name,
+                email = email,
+                password = password,
+                confirmPassword = confirmPassword,
+                seller = seller,
+                agreed = agreed,
+                sellerAddress = sellerLocation?.area,
+                sellerLat = sellerLocation?.latitude,
+                sellerLng = sellerLocation?.longitude,
+            ) {
                 nav.navigate(Routes.LOGIN) { popUpTo(Routes.REGISTER) { inclusive = true } }
             }
         },
@@ -311,6 +391,9 @@ private fun RegisterContent(
     password: String,
     confirmPassword: String,
     seller: Boolean,
+    sellerLocationArea: String? = null,
+    locating: Boolean = false,
+    locationError: UiText? = null,
     agreed: Boolean,
     loading: Boolean,
     error: UiText?,
@@ -319,6 +402,7 @@ private fun RegisterContent(
     onPasswordChange: (String) -> Unit,
     onConfirmChange: (String) -> Unit,
     onRoleChange: (Boolean) -> Unit,
+    onPickLocation: () -> Unit = {},
     onAgreedChange: (Boolean) -> Unit,
     onRegister: () -> Unit,
     onBack: () -> Unit,
@@ -446,6 +530,66 @@ private fun RegisterContent(
                     selected = seller,
                     onClick = { onRoleChange(true) },
                 )
+            }
+
+            if (seller) {
+                Spacer(Modifier.height(dimensionResource(R.dimen.space_12)))
+                Text(
+                    stringResource(R.string.seller_location_label),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = HabisinColor.Muted,
+                )
+                Spacer(Modifier.height(dimensionResource(R.dimen.space_6)))
+                val locCorner = RoundedCornerShape(dimensionResource(R.dimen.radius_14))
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(HabisinColor.GreenTint, locCorner)
+                        .border(dimensionResource(R.dimen.stroke_1), HabisinColor.Border, locCorner)
+                        .padding(dimensionResource(R.dimen.space_12)),
+                    verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_8)),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_8)),
+                    ) {
+                        HabisinIcon(
+                            HabisinIconKind.Pin,
+                            size = dimensionResource(R.dimen.icon_16),
+                            color = HabisinColor.Green,
+                        )
+                        Text(
+                            text =
+                                when {
+                                    locating -> stringResource(R.string.location_loading)
+                                    !sellerLocationArea.isNullOrBlank() -> sellerLocationArea
+                                    else -> stringResource(R.string.seller_location_empty)
+                                },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (sellerLocationArea.isNullOrBlank()) HabisinColor.Muted else HabisinColor.Ink,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Text(
+                        stringResource(R.string.seller_location_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = HabisinColor.Muted,
+                    )
+                    HabisinButton(
+                        text = stringResource(if (locating) R.string.location_loading else R.string.use_my_location),
+                        onClick = onPickLocation,
+                        outlined = true,
+                        enabled = !locating && !loading,
+                        height = dimensionResource(R.dimen.button_height_small),
+                    )
+                    locationError?.let { err ->
+                        InfoBanner(
+                            text = err.asString(),
+                            tone = InfoBannerTone.Warning,
+                            icon = HabisinIconKind.Help,
+                        )
+                    }
+                }
             }
 
             HabisinCheckbox(

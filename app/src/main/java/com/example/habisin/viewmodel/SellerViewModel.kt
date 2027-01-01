@@ -146,7 +146,7 @@ class SellerViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             _summaryLoading.value = true
             runCatching { ApiClient.aiApi.salesSummary() }
-                .onSuccess { _salesSummary.value = it.ringkasan }
+                .onSuccess { _salesSummary.value = cleanAiText(it.ringkasan) }
                 .onFailure { _message.value = UiText.Res(R.string.msg_ai_unavailable) }
             _summaryLoading.value = false
         }
@@ -191,7 +191,7 @@ class SellerViewModel(application: Application) : AndroidViewModel(application) 
         }.onSuccess {
             _aiPrice.value =
                 it.harga_saran
-            ; _aiText.value = it.alasan
+            ; _aiText.value = cleanAiText(it.alasan)
         }.onFailure {
             _aiText.value = getApplication<Application>().getString(R.string.msg_ai_unavailable)
         }
@@ -217,8 +217,9 @@ class SellerViewModel(application: Application) : AndroidViewModel(application) 
             }
         result
             .onSuccess { response ->
-                _aiDescription.value = response.deskripsi
-                _aiText.value = response.deskripsi
+                val cleaned = cleanAiText(response.deskripsi)
+                _aiDescription.value = cleaned
+                _aiText.value = cleaned
             }.onFailure {
                 _aiDescription.value = null
                 _aiText.value = getApplication<Application>().getString(R.string.msg_ai_unavailable)
