@@ -70,5 +70,6 @@ class LocalFileStore(
     companion object {
         const val FOLDER_STRUK = "struk"
         const val FOLDER_GAMBAR = "gambar"
+        const val FOLDER_LAPORAN = "laporan"
     }
 }

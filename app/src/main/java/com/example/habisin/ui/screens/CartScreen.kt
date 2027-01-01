@@ -41,6 +41,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.example.habisin.R
 import com.example.habisin.data.api.CartInsightResponse
+import com.example.habisin.data.api.CartResponse
 import com.example.habisin.navigation.Routes
 import com.example.habisin.ui.components.EmptyState
 import com.example.habisin.ui.components.HabisinBottomBar
@@ -76,6 +77,7 @@ fun CartScreen(
     val message by vm.message.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     var query by remember { mutableStateOf("") }
+    var deletingItem by remember { mutableStateOf<CartResponse?>(null) }
     var secondsLeft by remember { mutableIntStateOf(PAYMENT_FALLBACK_SECONDS) }
 
     val messageText = message?.asString()
@@ -211,7 +213,7 @@ fun CartScreen(
                                     Modifier
                                         .size(dimensionResource(R.dimen.touch_target))
                                         .clip(RoundedCornerShape(dimensionResource(R.dimen.radius_12)))
-                                        .clickable { vm.remove(item.id) },
+                                        .clickable { deletingItem = item },
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     HabisinIcon(
@@ -285,6 +287,27 @@ fun CartScreen(
                     )
                 }
             }
+        }
+    }
+
+    deletingItem?.let { item ->
+        val itemName = item.product?.name ?: stringResource(R.string.cart_product_fallback)
+        HabisinDialog(
+            title = stringResource(R.string.cart_delete_title),
+            onDismiss = { deletingItem = null },
+            confirmLabel = stringResource(R.string.delete),
+            onConfirm = {
+                vm.remove(item.id)
+                deletingItem = null
+            },
+            dismissLabel = stringResource(R.string.cancel),
+            danger = true,
+        ) {
+            Text(
+                stringResource(R.string.cart_delete_body, itemName),
+                style = MaterialTheme.typography.bodyMedium,
+                color = HabisinColor.Ink2,
+            )
         }
     }
 

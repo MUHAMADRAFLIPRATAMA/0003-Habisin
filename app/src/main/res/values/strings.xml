@@ -159,6 +159,14 @@
     <string name="products_available">%1$d produk tersedia</string>
     <string name="view_shops">Lihat toko</string>
     <string name="export_csv">Ekspor pesanan CSV</string>
+    <string name="msg_export_csv_saved">Laporan CSV tersimpan: %1$s</string>
+    <string name="msg_export_csv_failed">Gagal mengekspor laporan CSV</string>
+    <string name="product_delete_title">Hapus produk?</string>
+    <string name="product_delete_body">Produk %1$s akan dihapus permanen.</string>
+    <string name="cart_delete_title">Hapus dari keranjang?</string>
+    <string name="cart_delete_body">Produk %1$s akan dihapus dari keranjang.</string>
+    <string name="receipt_delete_title">Hapus struk?</string>
+    <string name="receipt_delete_body">Struk %1$s akan dihapus permanen.</string>
     <string name="sort_label">Urutkan: %1$s</string>
     <string name="favorite">Favorit</string>
     <string name="favorite_active">♥</string>
@@ -349,6 +357,9 @@
     <string name="cart_ai_thinking">Menghubungi Habisin AI</string>
     <string name="msg_cart_ai_failed">Gagal meminta jawaban AI</string>
     <string name="list_separator" translatable="false">, </string>
+    <string name="ai_product_context_prompt">Tentang produk %1$s: %2$s</string>
+    <string name="ai_smart_search_empty">%1$s\n0 produk ditemukan</string>
+    <string name="ai_smart_search_result">%1$s\n%2$d produk ditemukan: %3$s</string>
     <string name="validation_required">Kolom ini wajib diisi.</string>
     <string name="validation_number_required">Angka wajib diisi.</string>
     <string name="validation_email_invalid">Format email belum benar.</string>

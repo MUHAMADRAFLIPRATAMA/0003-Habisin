@@ -69,6 +69,7 @@ import com.example.habisin.ui.components.HabisinBottomBar
 import com.example.habisin.ui.components.HabisinButton
 import com.example.habisin.ui.components.HabisinCard
 import com.example.habisin.ui.components.HabisinChip
+import com.example.habisin.ui.components.HabisinDialog
 import com.example.habisin.ui.components.HabisinIcon
 import com.example.habisin.ui.components.HabisinIconKind
 import com.example.habisin.ui.components.HabisinScreen
@@ -118,13 +119,20 @@ fun SellerScreen(
     val message by vm.message.collectAsState()
     val orders by vm.orders.collectAsState()
     val productQuery by vm.productQuery.collectAsState()
+    val salesSummary by vm.salesSummary.collectAsState()
+    val summaryLoading by vm.summaryLoading.collectAsState()
     var editing by remember { mutableStateOf<Product?>(null) }
+    var deletingProduct by remember { mutableStateOf<Product?>(null) }
     var selectedTab by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) { vm.refresh() }
 
     val openAddProduct = { editing = Product(0, "", "", 0, 0, 0) }
     val visibleProducts = vm.visibleProducts()
+    val revenue =
+        orders
+            .filter { it.status_bayar == "sudah_dibayar" || it.status == "selesai" }
+            .sumOf { it.total_harga }
 
     HabisinScreen(
         title = stringResource(R.string.seller_dashboard),
@@ -145,21 +153,29 @@ fun SellerScreen(
         ) {
             // Ringkasan angka penjual.
             item {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_12)),
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_10))) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_12)),
+                    ) {
+                        StatCard(
+                            label = stringResource(R.string.my_products),
+                            value = stringResource(R.string.count_value, products.size),
+                            icon = HabisinIconKind.Box,
+                            modifier = Modifier.weight(1f),
+                        )
+                        StatCard(
+                            label = stringResource(R.string.incoming_orders),
+                            value = stringResource(R.string.count_value, orders.size),
+                            icon = HabisinIconKind.Receipt,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                     StatCard(
-                        label = stringResource(R.string.my_products),
-                        value = stringResource(R.string.count_value, products.size),
-                        icon = HabisinIconKind.Box,
-                        modifier = Modifier.weight(1f),
-                    )
-                    StatCard(
-                        label = stringResource(R.string.incoming_orders),
-                        value = stringResource(R.string.count_value, orders.size),
-                        icon = HabisinIconKind.Receipt,
-                        modifier = Modifier.weight(1f),
+                        label = stringResource(R.string.stat_revenue),
+                        value = rupiah(revenue),
+                        icon = HabisinIconKind.Chart,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
@@ -172,6 +188,47 @@ fun SellerScreen(
                 )
             }
 
+            item {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_10)),
+                ) {
+                    HabisinButton(
+                        text = stringResource(R.string.export_csv),
+                        onClick = { vm.exportOrdersCsv() },
+                        outlined = true,
+                        enabled = !loading,
+                        height = dimensionResource(R.dimen.button_height_small),
+                        modifier = Modifier.weight(1f),
+                    )
+                    HabisinButton(
+                        text = stringResource(R.string.ai_summary_button),
+                        onClick = { vm.loadSalesSummary() },
+                        outlined = true,
+                        enabled = !summaryLoading,
+                        height = dimensionResource(R.dimen.button_height_small),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            salesSummary?.let { summary ->
+                item {
+                    HabisinCard(color = HabisinColor.GreenTint) {
+                        Text(
+                            stringResource(R.string.ai_summary_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = HabisinColor.Ink,
+                        )
+                        Text(
+                            summary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = HabisinColor.Ink2,
+                        )
+                    }
+                }
+            }
+
             message?.let { uiText ->
                 val isSuccess =
                     uiText is UiText.Res &&
@@ -179,6 +236,7 @@ fun SellerScreen(
                         setOf(
                             R.string.msg_product_saved,
                             R.string.msg_product_deleted,
+                            R.string.msg_export_csv_saved,
                         )
                 item {
                     InfoBanner(
@@ -402,7 +460,7 @@ fun SellerScreen(
                                 )
                                 HabisinTextAction(
                                     text = stringResource(R.string.delete),
-                                    onClick = { vm.delete(product.id) },
+                                    onClick = { deletingProduct = product },
                                     tone = TextActionTone.Danger,
                                 )
                             }
@@ -427,6 +485,26 @@ fun SellerScreen(
             },
             cancel = { editing = null },
         )
+    }
+
+    deletingProduct?.let { product ->
+        HabisinDialog(
+            title = stringResource(R.string.product_delete_title),
+            onDismiss = { deletingProduct = null },
+            confirmLabel = stringResource(R.string.delete),
+            onConfirm = {
+                vm.delete(product.id)
+                deletingProduct = null
+            },
+            dismissLabel = stringResource(R.string.cancel),
+            danger = true,
+        ) {
+            Text(
+                stringResource(R.string.product_delete_body, product.name),
+                style = MaterialTheme.typography.bodyMedium,
+                color = HabisinColor.Ink2,
+            )
+        }
     }
 }
 

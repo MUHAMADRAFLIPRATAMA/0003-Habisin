@@ -1,6 +1,19 @@
 package com.example.habisin.data.session
 
 import android.content.Context
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+
+/** Sinyal global ketika sesi pengguna tidak lagi berlaku (refresh token gagal). */
+object SessionEvents {
+    private val _expired = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val expired: SharedFlow<Unit> = _expired.asSharedFlow()
+
+    fun notifyExpired() {
+        _expired.tryEmit(Unit)
+    }
+}
 
 class SessionStore(
     context: Context,

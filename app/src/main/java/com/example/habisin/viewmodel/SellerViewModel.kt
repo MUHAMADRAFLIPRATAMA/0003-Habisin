@@ -9,11 +9,15 @@ import androidx.lifecycle.viewModelScope
 import com.example.habisin.data.api.ApiClient
 import com.example.habisin.data.api.ProductRequest
 import com.example.habisin.data.model.Product
+import com.example.habisin.data.storage.LocalFileStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 data class ImageUpload(
     val fileName: String,
@@ -133,6 +137,40 @@ class SellerViewModel(application: Application) : AndroidViewModel(application) 
     val aiPrice = _aiPrice.asStateFlow()
     private val _aiDescription = MutableStateFlow<String?>(null)
     val aiDescription = _aiDescription.asStateFlow()
+    private val _salesSummary = MutableStateFlow<String?>(null)
+    val salesSummary = _salesSummary.asStateFlow()
+    private val _summaryLoading = MutableStateFlow(false)
+    val summaryLoading = _summaryLoading.asStateFlow()
+
+    fun loadSalesSummary() =
+        viewModelScope.launch {
+            _summaryLoading.value = true
+            runCatching { ApiClient.aiApi.salesSummary() }
+                .onSuccess { _salesSummary.value = it.ringkasan }
+                .onFailure { _message.value = UiText.Res(R.string.msg_ai_unavailable) }
+            _summaryLoading.value = false
+        }
+
+    fun exportOrdersCsv() =
+        viewModelScope.launch {
+            _loading.value = true
+            runCatching {
+                val csv =
+                    withContext(Dispatchers.IO) {
+                        ApiClient.reportApi.exportOrders().string()
+                    }
+                val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+                val fileName = "laporan_pesanan_$stamp.csv"
+                withContext(Dispatchers.IO) {
+                    LocalFileStore(getApplication()).simpanTeks(LocalFileStore.FOLDER_LAPORAN, fileName, csv)
+                }
+            }.onSuccess { file ->
+                _message.value = UiText.Res(R.string.msg_export_csv_saved, listOf(file.name))
+            }.onFailure {
+                _message.value = UiText.Res(R.string.msg_export_csv_failed)
+            }
+            _loading.value = false
+        }
 
     fun suggestPrice(
         name: String,

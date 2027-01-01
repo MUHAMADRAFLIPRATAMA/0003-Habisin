@@ -33,7 +33,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -43,10 +45,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.example.habisin.R
 import com.example.habisin.ui.util.asString
+import com.example.habisin.ui.components.HabisinDialog
 import com.example.habisin.ui.components.HabisinTopBar
 import com.example.habisin.ui.theme.HabisinColor
 import com.example.habisin.ui.util.rupiah
 import com.example.habisin.viewmodel.ReceiptsViewModel
+import com.example.habisin.viewmodel.StrukItem
 
 @Composable
 fun ReceiptsScreen(
@@ -59,6 +63,7 @@ fun ReceiptsScreen(
     val openedName by vm.openedName.collectAsState()
     val message by vm.message.collectAsState()
     val snackbar = remember { SnackbarHostState() }
+    var deletingReceipt by remember { mutableStateOf<StrukItem?>(null) }
     // Daftar diambil dari state Compose (bukan dibaca langsung dari ViewModel),
     // supaya layar ikut ter-render ulang setiap kali daftar struk berubah.
     val visible = remember(items) { items }
@@ -132,13 +137,33 @@ fun ReceiptsScreen(
                             OutlinedButton(onClick = { vm.buka(info) }) {
                                 Text(stringResource(R.string.receipt_open))
                             }
-                            OutlinedButton(onClick = { vm.hapus(info) }) {
+                            OutlinedButton(onClick = { deletingReceipt = info }) {
                                 Text(stringResource(R.string.delete))
                             }
                         }
                     }
                 }
             }
+        }
+    }
+
+    deletingReceipt?.let { info ->
+        HabisinDialog(
+            title = stringResource(R.string.receipt_delete_title),
+            onDismiss = { deletingReceipt = null },
+            confirmLabel = stringResource(R.string.delete),
+            onConfirm = {
+                vm.hapus(info)
+                deletingReceipt = null
+            },
+            dismissLabel = stringResource(R.string.cancel),
+            danger = true,
+        ) {
+            Text(
+                stringResource(R.string.receipt_delete_body, info.nama),
+                style = MaterialTheme.typography.bodyMedium,
+                color = HabisinColor.Ink2,
+            )
         }
     }
 

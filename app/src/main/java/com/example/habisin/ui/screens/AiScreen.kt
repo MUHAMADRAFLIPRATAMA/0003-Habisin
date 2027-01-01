@@ -182,6 +182,31 @@ fun AiScreen(
                 ),
         ) {
             if (isChatRole) {
+                if (role == "penjual") {
+                    item {
+                        HabisinCard(color = HabisinColor.GreenTint) {
+                            Text(
+                                stringResource(R.string.ai_summary_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = HabisinColor.Ink,
+                            )
+                            HabisinButton(
+                                text = stringResource(R.string.ai_summary_button),
+                                onClick = { vm.summary() },
+                                enabled = !loading,
+                                outlined = true,
+                                height = dimensionResource(R.dimen.button_height_small),
+                            )
+                            result?.let { text ->
+                                Text(
+                                    text,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = HabisinColor.Ink2,
+                                )
+                            }
+                        }
+                    }
+                }
                 productContext?.let { product ->
                     item {
                         HabisinCard(color = HabisinColor.GreenTint) {
@@ -311,28 +336,6 @@ fun AiScreen(
                 items(chatProducts, key = { it.id }) { product ->
                     AiChatProductCard(product) {
                         orderVm.create(product.id, validation.quantityMin, product.stok)
-                    }
-                }
-            } else {
-                item {
-                    Text(
-                        stringResource(R.string.ai_summary_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = HabisinColor.Ink,
-                    )
-                }
-                item {
-                    HabisinButton(
-                        text = stringResource(R.string.ai_summary_button),
-                        onClick = { vm.summary() },
-                        enabled = !loading,
-                    )
-                }
-                result?.let { text ->
-                    item {
-                        HabisinCard {
-                            Text(text, style = MaterialTheme.typography.bodyMedium, color = HabisinColor.Ink)
-                        }
                     }
                 }
             }
