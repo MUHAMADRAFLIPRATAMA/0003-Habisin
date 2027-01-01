@@ -35,7 +35,7 @@ class AuthViewModel(
             _error.value = validationResult.message
             return
         }
-        request {
+        request(isLogin = true) {
             ApiClient.authApi.login(LoginRequest(email.trim(), password)).also { session.save(it.access_token, it.refresh_token, it.peran) }
             onSuccess()
         }
@@ -62,7 +62,7 @@ class AuthViewModel(
         }
     }
 
-    private fun request(action: suspend () -> Unit) {
+    private fun request(isLogin: Boolean = false, action: suspend () -> Unit) {
         viewModelScope.launch {
             _loading.value = true
             _error.value = null
@@ -71,6 +71,8 @@ class AuthViewModel(
                     when (error) {
                         is HttpException -> {
                             when (error.code()) {
+                                401 -> UiText.Res(R.string.msg_auth_wrong_credentials)
+                                400, 403 -> if (isLogin) UiText.Res(R.string.msg_auth_wrong_credentials) else UiText.Res(R.string.msg_auth_rejected, listOf(error.code()))
                                 409 -> UiText.Res(R.string.msg_auth_email_taken)
                                 422 -> UiText.Res(R.string.msg_auth_invalid)
                                 else -> UiText.Res(R.string.msg_auth_rejected, listOf(error.code()))

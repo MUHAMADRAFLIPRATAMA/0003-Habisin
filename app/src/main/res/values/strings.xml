@@ -335,6 +335,9 @@
     <string name="msg_auth_email_taken">Email sudah terdaftar. Gunakan email lain atau login.</string>
     <string name="msg_auth_invalid">Data pendaftaran tidak valid. Periksa nama, email, dan password.</string>
     <string name="msg_auth_rejected">Server menolak permintaan (%1$d).</string>
+    <string name="msg_auth_wrong_credentials">Email atau password salah, coba lagi.</string>
+    <string name="logout_confirm_title">Keluar dari akun?</string>
+    <string name="logout_confirm_body">Yakin mau keluar dari akun ini?</string>
     <string name="msg_request_failed">Permintaan gagal</string>
     <string name="msg_ai_unavailable">Habisin AI sedang tidak tersedia</string>
     <string name="msg_unknown_error">Terjadi kesalahan</string>

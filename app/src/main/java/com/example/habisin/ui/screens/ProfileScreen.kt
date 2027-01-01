@@ -42,6 +42,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.example.habisin.R
@@ -133,6 +135,7 @@ fun ProfileScreen(nav: NavHostController) {
     var profileName by remember { mutableStateOf(context.getSharedPreferences("profile", 0).getString("photo_file", null)) }
     var profileBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     var photoError by remember { mutableStateOf<UiText?>(null) }
+    var showLogoutConfirm by remember { mutableStateOf(false) }
 
     val photoLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -421,12 +424,108 @@ fun ProfileScreen(nav: NavHostController) {
                 // Aksi keluar dipisah agar tidak tidak sengaja tertekan.
                 HabisinCard(contentPadding = dimensionResource(R.dimen.space_4)) {
                     ProfileMenuItem(HabisinIconKind.Logout, stringResource(R.string.logout), danger = true) {
-                        session.clear()
-                        nav.navigate(Routes.LOGIN) { popUpTo(0) }
+                        showLogoutConfirm = true
                     }
                 }
 
                 Spacer(Modifier.height(dimensionResource(R.dimen.space_12)))
+            }
+        }
+    }
+
+    if (showLogoutConfirm) {
+        val dialogShape = RoundedCornerShape(dimensionResource(R.dimen.radius_26))
+        val buttonShape = RoundedCornerShape(dimensionResource(R.dimen.radius_16))
+        Dialog(
+            onDismissRequest = { showLogoutConfirm = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = dimensionResource(R.dimen.screen_padding)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(dialogShape)
+                        .background(MaterialTheme.colorScheme.surface, dialogShape)
+                        .border(dimensionResource(R.dimen.stroke_1), HabisinColor.Border, dialogShape)
+                        .padding(dimensionResource(R.dimen.space_24)),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_10)),
+                ) {
+                    Box(
+                        Modifier
+                            .size(dimensionResource(R.dimen.thumb_56))
+                            .background(
+                                HabisinColor.RedSoft,
+                                RoundedCornerShape(dimensionResource(R.dimen.radius_18)),
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        HabisinIcon(
+                            HabisinIconKind.Logout,
+                            size = dimensionResource(R.dimen.icon_24),
+                            color = HabisinColor.Red,
+                        )
+                    }
+                    Spacer(Modifier.height(dimensionResource(R.dimen.space_2)))
+                    Text(
+                        stringResource(R.string.logout_confirm_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = HabisinColor.Ink,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        stringResource(R.string.logout_confirm_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = HabisinColor.Muted,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(dimensionResource(R.dimen.space_6)))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.space_10)),
+                    ) {
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(dimensionResource(R.dimen.button_height_compact))
+                                .clip(buttonShape)
+                                .background(MaterialTheme.colorScheme.surface, buttonShape)
+                                .border(dimensionResource(R.dimen.stroke_1), HabisinColor.Border, buttonShape)
+                                .clickable { showLogoutConfirm = false },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                stringResource(R.string.cancel),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = HabisinColor.Ink2,
+                            )
+                        }
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(dimensionResource(R.dimen.button_height_compact))
+                                .clip(buttonShape)
+                                .background(HabisinColor.Red, buttonShape)
+                                .clickable {
+                                    showLogoutConfirm = false
+                                    session.clear()
+                                    nav.navigate(Routes.LOGIN) { popUpTo(0) { inclusive = true } }
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                stringResource(R.string.logout),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = HabisinColor.Surface,
+                            )
+                        }
+                    }
+                }
             }
         }
     }

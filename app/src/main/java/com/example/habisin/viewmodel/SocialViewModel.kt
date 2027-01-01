@@ -3,6 +3,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.habisin.data.api.ApiClient
+import com.example.habisin.data.api.ApiError
 import com.example.habisin.data.api.FavoriteResponse
 import com.example.habisin.data.api.ReviewResponse
 import com.example.habisin.R
@@ -32,7 +33,7 @@ class SocialViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             runCatching { ApiClient.socialApi.favorites(_favoriteQuery.value.trim()) }
                 .onSuccess { _favorites.value = it }
-                .onFailure { message.value = UiText.Res(R.string.msg_favorites_failed) }
+                .onFailure { message.value = ApiError.message(it, R.string.msg_favorites_failed) }
         }
 
     fun updateNote(
@@ -50,7 +51,7 @@ class SocialViewModel(application: Application) : AndroidViewModel(application) 
             .onSuccess {
                 message.value = UiText.Res(R.string.favorite_note_saved)
                 loadFavorites()
-            }.onFailure { message.value = UiText.Res(R.string.msg_favorite_failed) }
+            }.onFailure { message.value = ApiError.message(it, R.string.msg_favorite_failed) }
     }
 
     fun clearMessage() {
@@ -74,7 +75,7 @@ class SocialViewModel(application: Application) : AndroidViewModel(application) 
             }.onSuccess {
                 message.value = UiText.Res(if (existing == null) R.string.favorite_added else R.string.favorite_removed)
                 loadFavorites()
-            }.onFailure { message.value = UiText.Res(R.string.msg_favorite_failed) }
+            }.onFailure { message.value = ApiError.message(it, R.string.msg_favorite_failed) }
         }
 
     fun remove(favoriteId: Long) =
@@ -88,7 +89,7 @@ class SocialViewModel(application: Application) : AndroidViewModel(application) 
                 .onSuccess {
                     _favorites.value = _favorites.value.filterNot { it.id == favoriteId }
                     message.value = UiText.Res(R.string.favorite_removed)
-                }.onFailure { message.value = UiText.Res(R.string.msg_favorite_failed) }
+                }.onFailure { message.value = ApiError.message(it, R.string.msg_favorite_failed) }
         }
 
     fun loadReviews(productId: Long) =

@@ -42,13 +42,13 @@ interface SocialApi {
     suspend fun updateFavorite(
         @Path("favoriteId") favoriteId: Long,
         @Body body: FavoriteRequest,
-    ): FavoriteResponse
+    )
 
     @POST("favorit/{productId}")
     suspend fun addFavorite(
         @Path("productId") productId: Long,
         @Body body: FavoriteRequest = FavoriteRequest(),
-    ): FavoriteResponse
+    )
 
     @DELETE("favorit/{favoriteId}")
     suspend fun deleteFavorite(
