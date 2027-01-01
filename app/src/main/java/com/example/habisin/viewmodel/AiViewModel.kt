@@ -45,7 +45,16 @@ class AiViewModel(application: Application) : AndroidViewModel(application) {
             return@launch
         }
         val clean = text.trim()
-        val requestText = if (productContext.isNullOrBlank()) clean else "Tentang produk $productContext: $clean"
+        val requestText =
+            if (productContext.isNullOrBlank()) {
+                clean
+            } else {
+                getApplication<Application>().getString(
+                    R.string.ai_product_context_prompt,
+                    productContext,
+                    clean,
+                )
+            }
         _messages.value = _messages.value + AiChatMessage(clean, true)
         _chatProducts.value = emptyList()
         _loading.value = true
@@ -91,7 +100,7 @@ class AiViewModel(application: Application) : AndroidViewModel(application) {
                 com.example.habisin.data.api
                     .AskProductRequest(productId, question),
             )
-        }.onSuccess { _answer.value = it.jawaban + "\\n\\n" + it.catatan }
+        }.onSuccess { _answer.value = it.jawaban + "\n\n" + it.catatan }
             .onFailure { _error.value = UiText.Res(R.string.msg_ai_unavailable) }
         _loading.value = false
     }
@@ -111,10 +120,15 @@ class AiViewModel(application: Application) : AndroidViewModel(application) {
                         .SmartSearchRequest(text.trim()),
                 )
             }.onSuccess { response ->
+                val app = getApplication<Application>()
                 _products.value = response.produk
-                val names = response.produk.joinToString(", ") { it.name }
+                val names = response.produk.joinToString(app.getString(R.string.list_separator)) { it.name }
                 _result.value =
-                        if (names.isEmpty()) "${response.kata_kunci}\n0 produk ditemukan" else "${response.kata_kunci}\n${response.produk.size} produk ditemukan: $names"
+                    if (names.isEmpty()) {
+                        app.getString(R.string.ai_smart_search_empty, response.kata_kunci)
+                    } else {
+                        app.getString(R.string.ai_smart_search_result, response.kata_kunci, response.produk.size, names)
+                    }
             }.onFailure { _error.value = UiText.Res(R.string.msg_ai_unavailable) }
             _loading.value = false
         }
