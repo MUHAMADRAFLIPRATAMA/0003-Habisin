@@ -79,9 +79,11 @@ fun HomeScreen(
     val error by homeViewModel.error.collectAsState()
     val sort by homeViewModel.sort.collectAsState()
     val orderViewModel: OrderViewModel = viewModel()
+    val orderMessage by orderViewModel.message.collectAsState()
     val cartViewModel: CartViewModel = viewModel()
     val cartMessage by cartViewModel.message.collectAsState()
     val socialViewModel: SocialViewModel = viewModel()
+    val socialMessage by socialViewModel.message.collectAsState()
     val favorites by socialViewModel.favorites.collectAsState()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -104,7 +106,24 @@ fun HomeScreen(
 
     val cartMessageText = cartMessage?.asString()
     LaunchedEffect(cartMessageText) {
-        cartMessageText?.let { snackbar.showSnackbar(it) }
+        cartMessageText?.let {
+            snackbar.showSnackbar(it)
+            cartViewModel.clearMessage()
+        }
+    }
+    val orderMessageText = orderMessage?.asString()
+    LaunchedEffect(orderMessageText) {
+        orderMessageText?.let {
+            snackbar.showSnackbar(it)
+            orderViewModel.clearMessage()
+        }
+    }
+    val socialMessageText = socialMessage?.asString()
+    LaunchedEffect(socialMessageText) {
+        socialMessageText?.let {
+            snackbar.showSnackbar(it)
+            socialViewModel.clearMessage()
+        }
     }
 
     var selectedCategory by remember { mutableIntStateOf(0) }

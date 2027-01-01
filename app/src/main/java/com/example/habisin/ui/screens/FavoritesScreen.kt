@@ -42,6 +42,7 @@ import com.example.habisin.ui.components.habisinContentPadding
 import com.example.habisin.ui.theme.HabisinColor
 import com.example.habisin.ui.util.asString
 import com.example.habisin.ui.util.rememberValidation
+import com.example.habisin.viewmodel.CartViewModel
 import com.example.habisin.viewmodel.OrderViewModel
 import com.example.habisin.viewmodel.SocialViewModel
 
@@ -50,11 +51,14 @@ fun FavoritesScreen(
     nav: NavHostController,
     vm: SocialViewModel = viewModel(),
     orderVm: OrderViewModel = viewModel(),
+    cartVm: CartViewModel = viewModel(),
 ) {
     val validation = rememberValidation()
     val items by vm.favorites.collectAsState()
     val query by vm.favoriteQuery.collectAsState()
     val message by vm.message.collectAsState()
+    val orderMessage by orderVm.message.collectAsState()
+    val cartMessage by cartVm.message.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     var noteTarget by remember { mutableStateOf<FavoriteResponse?>(null) }
 
@@ -65,6 +69,20 @@ fun FavoritesScreen(
         if (messageText != null) {
             snackbar.showSnackbar(messageText)
             vm.clearMessage()
+        }
+    }
+    val orderMessageText = orderMessage?.asString()
+    LaunchedEffect(orderMessageText) {
+        orderMessageText?.let {
+            snackbar.showSnackbar(it)
+            orderVm.clearMessage()
+        }
+    }
+    val cartMessageText = cartMessage?.asString()
+    LaunchedEffect(cartMessageText) {
+        cartMessageText?.let {
+            snackbar.showSnackbar(it)
+            cartVm.clearMessage()
         }
     }
 
@@ -117,6 +135,9 @@ fun FavoritesScreen(
                                 isFavorite = true,
                                 onOrder = { id, quantity, stock ->
                                     orderVm.create(id, quantity, stock) { vm.loadFavorites() }
+                                },
+                                onAddCart = { id, quantity, stock ->
+                                    cartVm.add(id, quantity, stock)
                                 },
                                 onAskAi = { selected ->
                                     nav.currentBackStackEntry?.savedStateHandle?.apply {
