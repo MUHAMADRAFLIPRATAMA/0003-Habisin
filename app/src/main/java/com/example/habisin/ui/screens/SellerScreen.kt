@@ -128,7 +128,18 @@ fun SellerScreen(
     LaunchedEffect(Unit) { vm.refresh() }
 
     val openAddProduct = { editing = Product(0, "", "", 0, 0, 0) }
-    val visibleProducts = vm.visibleProducts()
+    val visibleProducts =
+        remember(products, productQuery) {
+            val key = productQuery.trim()
+            if (key.isEmpty()) {
+                products
+            } else {
+                products.filter {
+                    it.name.contains(key, ignoreCase = true) ||
+                        it.foodType.contains(key, ignoreCase = true)
+                }
+            }
+        }
     val revenue =
         orders
             .filter { it.status_bayar == "sudah_dibayar" || it.status == "selesai" }
